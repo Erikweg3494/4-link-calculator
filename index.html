@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-link calculator</title>
+<meta name="claude:search" content="A link suspension geometry calculator for off-road solid axles that models the front and rear axle together. Each axle can be a triangulated 4-link, parallel 4-link with Panhard, 3-link with Panhard, 3-link with wishbone, or radius arms, with an optional drag link for bump steer. Enter mount points measured with a tape, then cycle either axle through bump, droop and flex in 3D. It reports anti-squat, anti-dive, roll center, roll steer, bump steer, pinion change, shock and driveshaft length, says what moving each mount an inch does, and has a simple link tube picker. Phone-first.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9e6e0,#101113);--pn:light-dark(#ffffff,#1a1c1f);--pn2:light-dark(#f2f0ec,#24272b);
+--ink:light-dark(#15171a,#ecebe7);--mut:light-dark(#5b5f65,#9da1a7);--ln:light-dark(#dcd8d1,#2e3237);
+--ac:light-dark(#df3f12,#ff6b3d);--st:light-dark(#1d5f8e,#62a9de);--ph:light-dark(#8a5a00,#e5b03c);--dl:light-dark(#7a3fb0,#c493f5);
+--ok:light-dark(#1f7a47,#4cc38a);--warn:light-dark(#a86a00,#f0b44c);--bad:light-dark(#c0262d,#ff6262);
+--cvs:light-dark(#f5f3ef,#0e0f11);
+--steel:#191b1e;--steel2:#272a2e;--steel3:#3a3e44;--hot:#ff6b3d;--rub:light-dark(#2b2d30,#3a3d42);--gnd:light-dark(#b9b4ab,#2a2c30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(196px + env(safe-area-inset-bottom,0px))}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+p{margin:0}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+
+.top{background:var(--steel);color:#f2f1ee;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 16px}
+.top h1{font-size:26px;line-height:1.05;margin:0;font-weight:700;white-space:nowrap}
+.top .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9bcc1;font-size:15px;background:none;border:0;text-align:left;padding:0 6px;min-height:44px}
+.tb{background:var(--steel2);border:1px solid var(--steel3);color:#f2f1ee;border-radius:10px;min-height:44px;min-width:44px;padding:0 12px;font-weight:600;font-size:15px}
+.tb:disabled{opacity:.35}
+.tb.on{background:var(--hot);color:#15171a;border-color:var(--hot)}
+
+.seg{display:flex;background:var(--steel2);border-radius:10px;padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;color:#c9cbcf;border-radius:8px;min-height:38px;padding:0 12px;font-weight:600;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#f2f1ee;color:#15171a}
+.seg.hot button[aria-pressed=true]{background:var(--hot)}
+.seg button:disabled{opacity:.35}
+.seg.lt{background:var(--pn2)}
+.seg.lt button{color:var(--mut);min-height:42px}
+.seg.lt button[aria-pressed=true]{background:var(--steel);color:#f2f1ee}
+
+.app{display:grid;max-width:1680px;margin:0 auto}
+.vw{background:var(--steel)}
+.vbar{padding:8px 10px}
+.stage{position:relative}
+.stage canvas{display:block;width:100%;height:clamp(260px,42vh,600px);touch-action:none;background:var(--cvs)}
+.stage .ov{position:absolute;left:10px;top:10px}
+.stage .ov .seg{background:color-mix(in srgb,var(--steel) 82%,transparent)}
+.stage .ov .seg button{min-height:34px;font-size:14px}
+.stage .tl{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+.stage .tl .tb{min-height:36px;min-width:0;font-size:14px;background:color-mix(in srgb,var(--steel) 82%,transparent)}
+.stage .tl .tb.on{background:#f2f1ee;border-color:#f2f1ee}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;background:var(--cvs);color:var(--mut);font-size:13px;padding:2px 12px 8px}
+.lg i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.lg .hint{margin-left:auto}
+
+.bar{position:sticky;top:0;z-index:6;background:var(--pn);border-bottom:1px solid var(--ln)}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{border:0;background:none;min-height:48px;font-weight:600;font-size:16px;color:var(--mut);border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ac)}
+.axbar{padding:12px 14px 0}
+
+.panel{padding:16px 14px 28px;display:none}
+.panel.on{display:block}
+.panel h2{font-size:26px;line-height:1.05;margin:24px 0 10px;font-weight:700}
+.panel h2:first-child{margin-top:0}
+.sub{color:var(--mut);font-size:15px;margin:-4px 0 12px;line-height:1.4}
+.note{font-size:14px;color:var(--mut);line-height:1.4}
+.card{background:var(--pn);border-radius:14px;padding:14px;margin-bottom:10px}
+.card .note+.note{margin-top:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.kpi{background:var(--pn);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(84px,max-content) minmax(0,1fr);column-gap:14px;align-items:start}
+.kpi .l,.kpi details{grid-column:1/-1}
+.kpi.hero{display:block}
+.cmp{display:block;font-size:13.5px;font-weight:600;color:var(--st);margin-top:4px}
+.kpi.hero .cmp{color:#8cc4f0}
+body.basic .xp{display:none!important}
+details.fold{border-top:1px solid var(--ln);margin-top:8px}
+details.fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:54px}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h2{margin:0;font-size:24px}
+details.fold>summary::after{content:"+";font:700 28px "Barlow Condensed",sans-serif;color:var(--mut);padding:0 8px}
+details.fold[open]>summary::after{content:"–"}
+details.fold[open]{padding-bottom:8px}
+#pinBar{margin:0 0 10px}
+.kpi.w{grid-column:1/-1}
+.kpi .l{font-size:14px;color:var(--mut);line-height:1.25}
+.kpi .big{font-size:36px;line-height:1;font-weight:700;margin-top:4px;white-space:nowrap}
+.kpi .big small{font-size:18px;font-weight:600;color:var(--mut);margin-left:3px}
+.kpi .s{font-size:14.5px;margin-top:5px;line-height:1.35}
+.kpi details{margin-top:6px;font-size:14.5px;line-height:1.4;color:var(--mut)}
+.kpi summary{cursor:pointer;color:var(--st);font-weight:600;min-height:32px;display:flex;align-items:center;list-style:none}
+.kpi summary::-webkit-details-marker{display:none}
+.kpi summary::after{content:"+";margin-left:6px;font-weight:700}
+.kpi details[open] summary::after{content:"–"}
+.kpi details p+p{margin-top:6px}
+.kpi.hero{grid-column:1/-1;background:var(--steel);color:#f2f1ee}
+.kpi.hero .l,.kpi.hero details{color:#b9bcc1}.kpi.hero .big small{color:#9da1a7}
+.kpi.hero summary{color:#8cc4f0}
+.kpi.hero .big{font-size:60px;color:var(--hot)}
+.meter{position:relative;height:12px;border-radius:6px;background:var(--steel3);margin:12px 0 4px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--hot);border-radius:6px}
+.meter b{position:absolute;top:0;bottom:0;width:2px;background:#f2f1ee}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:#9da1a7}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--pn2)}
+.tag.u,.tag.g{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.o,.tag.r{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.tag.y{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left;white-space:normal;line-height:1.25}
+th{font-weight:600;color:var(--mut);font-size:14px}
+td.up{color:var(--ok)}td.dn{color:var(--bad)}
+.scroll{overflow-x:auto}
+.warns{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.warns li{border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.35;background:color-mix(in srgb,var(--warn) 16%,var(--pn))}
+.warns li.bad{background:color-mix(in srgb,var(--bad) 15%,var(--pn))}
+.warns li.ok{background:color-mix(in srgb,var(--ok) 13%,var(--pn))}
+
+.sec{background:var(--pn);border-radius:14px;padding:14px;margin-bottom:10px}
+.sec h3{font-size:21px;line-height:1.1;margin:0 0 4px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sec .sub{margin:0 0 10px;font-size:14px}
+.fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f{display:grid;gap:3px;align-content:end}
+.f.w{grid-column:1/-1}
+.f>span{font-size:14px;color:var(--mut);line-height:1.2}
+.f input,.f select,.pt input{width:100%;min-height:48px;border:1px solid var(--ln);border-radius:10px;background:var(--pn2);padding:6px 10px;font-size:18px;font-variant-numeric:tabular-nums}
+.f input:focus,.pt input:focus,.f select:focus{border-color:var(--ac);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ac) 30%,transparent)}
+.pt{margin-top:14px}
+.pt>div:first-child{font-size:15px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.pt i.d{width:12px;height:12px;border-radius:50%;flex:none}
+.pt .xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pt label{display:grid;gap:2px}
+.pt label span{font-size:13px;color:var(--mut);white-space:nowrap}
+.calc{font-size:14px;color:var(--mut);line-height:1.35;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--pn2)}
+.calc b{color:var(--ink)}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;width:100%;height:100%}
+.sw i{position:absolute;inset:0;border-radius:15px;background:var(--ln);transition:.15s;pointer-events:none}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--ac)}
+.sw input:checked+i::after{left:25px}
+.sw input:focus-visible+i{outline:3px solid var(--ac);outline-offset:2px}
+.off .body{display:none}
+.btn{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--pn2);padding:0 14px;font-weight:600}
+.btn.p{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn.full{width:100%}
+.guide{margin-top:8px;background:var(--pn2);border-radius:12px;padding:6px 8px 8px}
+.guide svg{display:block;width:100%;height:auto}
+.guide p{font-size:14px;line-height:1.3;margin-top:2px}
+.frac{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.frac button{min-height:40px;border-radius:9px;border:1px solid var(--ln);background:var(--pn2);font-weight:600;font-size:15px;padding:0}
+.frac span{grid-column:1/-1;font-size:13px;color:var(--mut)}
+#useSeg button{white-space:normal;line-height:1.15;padding:6px 4px;font-size:14.5px}
+.howto{margin:0;padding-left:20px;font-size:14.5px;line-height:1.4;color:var(--mut)}
+.howto li+li{margin-top:4px}
+
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.ch{background:var(--pn);border-radius:14px;padding:12px 10px 4px}
+.ch h4{margin:0 4px 2px;font-size:15px;font-weight:600}
+.ch h4 span{color:var(--mut);font-weight:500}
+.ch svg{display:block;width:100%;height:150px}
+
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;border:2px solid transparent;background:var(--pn2);border-radius:12px;padding:10px 12px;margin-top:6px;min-height:56px}
+.opt[aria-pressed=true]{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 9%,var(--pn))}
+.opt b{font-weight:600;font-size:16px}
+.opt .why{grid-column:1/-1;font-size:14px;color:var(--mut);line-height:1.3}
+.verdict{font-size:17px;font-weight:600;line-height:1.3;margin:2px 0 4px}
+.sf{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 3em;gap:8px;align-items:center;font-size:14.5px;margin:8px 0;line-height:1.25}
+.sf .sbar{height:10px;border-radius:5px;background:var(--pn2);overflow:hidden;position:relative}
+.sf .sbar i{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.sf .v{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+details.adv{margin-top:12px}
+details.adv>summary{cursor:pointer;font-weight:600;color:var(--st);min-height:40px;display:flex;align-items:center}
+
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--steel);color:#f2f1ee;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px rgba(0,0,0,.28)}
+body.typing .dock{display:none}
+.dock .in{max-width:1000px;margin:0 auto}
+.lrow{display:flex;gap:8px;align-items:center;margin-bottom:2px}
+#dkBtn{min-height:40px;min-width:0;padding:0 10px;font-size:14px;flex:none}
+.live{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.rg{position:relative}
+.rg::before{content:"";position:absolute;left:0;right:0;top:15px;height:8px;border-radius:4px;background:var(--steel3)}
+.rg .z{position:absolute;top:15px;height:8px;background:#ff6262;border-radius:4px;pointer-events:none}
+.rg #zL{left:15px}.rg #zR{right:15px}
+.rg input{position:relative;display:block}
+.live div{line-height:1.1}
+.live span{display:block;font-size:12px;color:#9da1a7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live b{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:700;white-space:nowrap}
+.live b.a{color:var(--hot)}
+.sl{display:grid;grid-template-columns:3.4em minmax(0,1fr) 6.4em;align-items:center;gap:8px}
+.sl>span{font-size:14px;color:#b9bcc1}
+.sl output{font-family:"Barlow Condensed",sans-serif;font-size:19px;font-weight:600;text-align:right;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:transparent}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:transparent}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--hot);margin-top:-11px;border:3px solid #f2f1ee}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--hot);border:3px solid #f2f1ee}
+.drow{display:flex;gap:6px;margin-top:4px;align-items:center}
+.drow .seg{flex:2.6}
+.drow .seg button{padding:0 2px;font-size:14px}
+.drow .tb{flex:1;min-width:0;padding:0 2px;font-size:14px}
+[hidden]{display:none!important}
+
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 40px);background:var(--pn);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dh{display:flex;justify-content:space-between;align-items:center;background:var(--steel);color:#f2f1ee;padding:8px 8px 8px 16px}
+.dh h2{margin:0;font-size:24px}
+.db{padding:14px 16px 18px}
+.db h3{margin:16px 0 6px;font-size:19px}
+.db h3:first-child{margin-top:0}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.row .grow{flex:1}
+.db input[type=text],.db textarea{width:100%;min-height:44px;border:1px solid var(--ln);border-radius:10px;background:var(--pn2);padding:8px 10px;font-size:16px}
+.db textarea{min-height:110px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+
+@media(min-width:1000px){
+ body{padding-bottom:150px}
+ .app{grid-template-columns:minmax(0,1fr) 480px;align-items:start}
+ .vw{grid-column:1;grid-row:1/span 6;position:sticky;top:0}
+ .stage canvas{height:max(360px,calc(100vh - 290px))}
+ .bar,.axbar,.panel{grid-column:2}
+ .dock .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:2px 28px;align-items:center}
+ .lrow{grid-row:1/4;margin:0}
+ #dkBtn{display:none}
+}
+@media(max-width:999px){
+ .dock:not(.open) .more{display:none}
+ .dock.geo:not(.open) #slT{display:none}
+ .stage canvas{height:clamp(230px,36vh,560px)}
+}
+@media(max-width:600px){.top h1{display:none}.top{padding-left:10px}.top .nm{font-size:17px;font-weight:600;color:#f2f1ee}.lg .hint{display:none}.tabs button{min-height:44px}}
+@media(max-width:380px){.kpi .big{font-size:32px}.live b{font-size:20px}.seg button{padding:0 8px}}
+@media(prefers-reduced-motion:reduce){#play{display:none}.sw i,.sw i::after{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>4-link calc</h1>
+ <button class="nm" id="nm" type="button" title="Setups">Setup</button>
+ <button class="tb" id="modeBtn" type="button" title="Switch between the basic and expert view">Basic</button>
+ <button class="tb" id="undo" type="button" disabled>Undo</button>
+ <button class="tb" id="setups" type="button">Setups</button>
+</header>
+
+<main class="app">
+ <section class="vw" aria-label="Suspension view">
+  <div class="stage">
+   <canvas id="cv" aria-label="Suspension drawing"></canvas>
+   <div class="ov"><div class="seg" id="showSeg" role="group" aria-label="Axles shown"><button data-s="both" type="button">Both</button><button data-s="front" type="button">Front</button><button data-s="rear" type="button">Rear</button></div></div>
+   <div class="tl"><button class="tb on" id="tgCon" type="button" aria-pressed="true">Lines</button><button class="tb" id="tgFit" type="button">Reset</button></div>
+  </div>
+  <div class="lg" id="lg"></div>
+  <div class="vbar"><div class="seg hot" id="views" role="group" aria-label="View"><button data-v="3d" type="button">3D</button><button data-v="side" type="button">Side</button><button data-v="top" type="button">Top</button><button data-v="end" type="button">End</button></div></div>
+ </section>
+
+ <div class="bar">
+  <nav class="tabs" role="tablist" aria-label="Sections">
+   <button role="tab" data-t="res" type="button">Results</button>
+   <button role="tab" data-t="geo" type="button">Measure</button>
+   <button role="tab" data-t="ch" type="button">Charts</button>
+   <button role="tab" data-t="str" type="button">Links</button>
+  </nav>
+ </div>
+ <div class="axbar"><div class="seg lt" id="axSeg" role="group" aria-label="Axle the numbers are for"><button data-ax="rear" type="button">Rear axle</button><button data-ax="front" type="button">Front axle</button></div></div>
+
+ <section class="panel" id="p-res" role="tabpanel">
+  <h2 id="resH">Rear axle now</h2>
+  <ul class="warns" id="warns"></ul>
+  <div class="row xp" id="pinBar"><span class="note grow" id="pinMsg"></span><button class="btn" id="pinBtn" type="button">Pin</button><button class="btn" id="pinClr" type="button">Clear</button></div>
+  <div id="kpis"></div>
+  <div id="extra"></div>
+  <div id="moves"></div>
+  <div id="truck"></div>
+  <div id="lens"></div>
+ </section>
+
+ <section class="panel" id="p-geo" role="tabpanel">
+  <div id="geoForm"></div>
+  <div id="truckForm"></div>
+  <div class="sec"><h3>How to measure</h3>
+   <ol class="howto">
+    <li>Park at ride height on a level floor.</li>
+    <li>Drop a plumb bob from the centre of the axle tube and chalk a line across the floor. That is the axle centreline: "forward" and "rearward" numbers start there.</li>
+    <li>Chalk a line down the middle of the truck. "Out" numbers start there.</li>
+    <li>"Up" is always floor to the centre of the bolt.</li>
+    <li>Measure the driver side. The passenger side is mirrored unless the field says "driver +".</li>
+   </ol>
+  </div>
+ </section>
+
+ <section class="panel" id="p-ch" role="tabpanel">
+  <h2 id="chH">Through the travel</h2>
+  <p class="sub">Full droop to full bump with the axle level, then full flex at ride height. The dot is where this axle sits now.</p>
+  <div class="charts" id="charts"></div>
+ </section>
+
+ <section class="panel" id="p-str" role="tabpanel">
+  <h2 id="strH">Pick the link tube</h2>
+  <p class="sub">Tap a tube for each link. The check uses your link lengths and the loads from your geometry at ride height.</p>
+  <div class="sec"><h3>How hard will it be used?</h3><div class="seg lt" id="useSeg" style="margin-top:8px" role="group" aria-label="Use"></div><p class="note" id="useNote" style="margin-top:8px"></p></div>
+  <div id="strOut"></div>
+ </section>
+</main>
+
+<div class="dock" id="dock">
+ <div class="in">
+  <div class="lrow"><div class="live" id="live"></div><button class="tb" id="dkBtn" type="button" aria-expanded="false">More</button></div>
+  <div class="sl" id="slT"><span>Travel</span><div class="rg"><i class="z" id="zL"></i><i class="z" id="zR"></i><input type="range" id="hS" step="0.1" aria-label="Bump and droop travel"></div><output id="hO">ride</output></div>
+  <div class="more">
+  <div class="sl"><span>Flex</span><div class="rg"><input type="range" id="dS" step="0.1" aria-label="Articulation"></div><output id="dO">level</output></div>
+  <div class="drow"><div class="seg" id="mvSeg" role="group" aria-label="Which axle the sliders move"><button data-m="both" type="button">Both</button><button data-m="front" type="button">Front</button><button data-m="rear" type="button">Rear</button></div><button class="tb" id="opp" type="button" aria-pressed="false" title="Flex the rear the opposite way to the front">Twist</button><button class="tb" id="play" type="button">Cycle</button><button class="tb" id="ride" type="button">Ride</button></div>
+  </div>
+ </div>
+</div>
+
+<dialog id="dlg">
+ <div class="dh"><h2>Setups</h2><button class="tb" id="dlgX" type="button">Close</button></div>
+ <div class="db">
+  <h3>Save this setup</h3>
+  <div class="row"><input type="text" id="setName" class="grow" aria-label="Setup name"><button class="btn p" id="saveSet" type="button">Save</button></div>
+  <p class="note" id="saveMsg">Saved setups stay in this browser on this device. Use Copy to move one to another device.</p>
+  <h3>Saved on this device</h3>
+  <div id="savedList"></div>
+  <h3>Start from an example</h3>
+  <div id="presetList"></div>
+  <h3>Send this setup</h3>
+  <p class="note" id="shareNote"></p>
+  <textarea id="io" aria-label="Setup as text" spellcheck="false"></textarea>
+  <div class="row"><button class="btn p" id="shareIo" type="button">Share</button><button class="btn" id="copyIo" type="button">Copy</button><button class="btn" id="loadIo" type="button">Load pasted</button><span class="note" id="ioMsg"></span></div>
+ </div>
+</dialog>
+
+<script>
+/*CORE*/
+const D2R=Math.PI/180,R2D=180/Math.PI;
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+const mv=(M,p)=>[M[0][0]*p[0]+M[0][1]*p[1]+M[0][2]*p[2],M[1][0]*p[0]+M[1][1]*p[1]+M[1][2]*p[2],M[2][0]*p[0]+M[2][1]*p[1]+M[2][2]*p[2]];
+const mm=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+function rot(roll,pitch,yaw){const[a,b,c]=[roll,pitch,yaw].map(Math.cos),[d,e,f]=[roll,pitch,yaw].map(Math.sin);
+ return mm(mm([[c,-f,0],[f,c,0],[0,0,1]],[[b,0,e],[0,1,0],[-e,0,b]]),[[1,0,0],[0,a,-d],[0,d,a]])}
+
+const MATS={'Alum 2024-T6':[10.5e6,50000,.1],'Alum 6061-T6':[10e6,39900,.0975],'Alum 7075-T6':[10.4e6,73200,.102],
+'Steel 1018 cold drawn':[29e6,50000,.284],'Steel 1020/1026 DOM (typical)':[29e6,70000,.284],'Steel 4130 normalized':[29.7e6,63100,.284],
+'Steel 4130 Q&T':[29.7e6,110000,.284],'Steel 4340 normalized':[29.7e6,114000,.284],'Steel 4340 Q&T':[29.7e6,160000,.284],'Titanium 6Al-4V':[16.5e6,128000,.16]};
+const HASPAN={tri4:false,par4:true,three:true,wish:false,radius:true};
+
+/* One axle. Solved in its own frame: axle centre at x=0, x toward the truck's middle is +s. x0 places it on the truck.
+   Every layout is a set of fixed-length links between frame points and axle points:
+   tri4/par4: UL UR LL LR (+PH)   three: UL LL LR PH   wish: UL UR share one axle joint   radius: UL and LL share one frame pivot per side (+PH) */
+function model(T,which){
+ const A=T[which],lay=HASPAN[A.layout]!=null?A.layout:(A.pan&&A.pan.on?'par4':'tri4');
+ const S=Object.assign({},A,{axle:which,layout:lay,wb:T.wb,cg:T.cg,mass:T.mass,acc:T.acc,brakeF:T.brakeF,muF:T.front.uns,muR:T.rear.uns,bump:T.bump,droop:T.droop,flex:T.flex});
+ S.pan=Object.assign({},A.pan,{on:HASPAN[lay]});
+ const s=which==='front'?-1:1,W=p=>[s*p[0],p[1],p[2]],M=p=>[p[0],-p[1],p[2]];
+ const lo=[['LL',W(S.lf),W(S.la)],['LR',M(W(S.lf)),M(W(S.la))]];
+ let L=lay==='three'?[['UL',W(S.uf),W(S.ua)]]:lay==='wish'?[['UL',W(S.uf),W(S.ua)],['UR',M(W(S.uf)),W(S.ua)]]:
+  lay==='radius'?[['UL',W(S.lf),W(S.ua)],['UR',M(W(S.lf)),M(W(S.ua))]]:[['UL',W(S.uf),W(S.ua)],['UR',M(W(S.uf)),M(W(S.ua))]];
+ L=L.concat(lo);if(S.pan.on)L.push(['PH',W(S.pan.f),W(S.pan.a)]);
+ const links=L.map(([n,f,a])=>({n,f,a,L0:len(sub(a,f))}));
+ const hAS=(S.cg*S.mass-(s>0?S.muR:S.muF)*S.rr)/(S.mass-(s>0?S.muR:S.muF));
+ return{S,s,W,links,C0:[0,0,S.rr],hAS,far:20*S.wb,x0:which==='front'?T.wb:0,which};
+}
+function xf(m,q,h,phi){const R=rot(phi,q[2],q[3]),t=[q[0],q[1],h],C=m.C0;const f=p=>add(add(C,t),mv(R,sub(p,C)));f.R=R;return f}
+function resid(m,q,h,phi){const T=xf(m,q,h,phi);return m.links.map(l=>len(sub(T(l.a),l.f))-l.L0)}
+function solve4(A,b){const n=4,M=A.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+  if(Math.abs(M[c][c])<1e-18)M[c][c]=1e-18;for(let r=c+1;r<n;r++){const k=M[r][c]/M[c][c];for(let j=c;j<=n;j++)M[r][j]-=k*M[c][j]}}
+ const x=[0,0,0,0];for(let i=n-1;i>=0;i--){let v=M[i][n];for(let j=i+1;j<n;j++)v-=M[i][j]*x[j];x[i]=v/M[i][i]}return x}
+function lm(m,h,phi,q0){
+ let q=q0.slice(),r=resid(m,q,h,phi),c=r.reduce((a,v)=>a+v*v,0),lam=1e-6,J=null;
+ for(let it=0;it<80&&c>1e-22;it++){
+  J=[0,1,2,3].map(j=>{const qq=q.slice();qq[j]+=1e-7;return resid(m,qq,h,phi).map((v,i)=>(v-r[i])/1e-7)});
+  const A=[0,1,2,3].map(i=>[0,1,2,3].map(j=>J[i].reduce((a,v,k)=>a+v*J[j][k],0))),g=[0,1,2,3].map(i=>J[i].reduce((a,v,k)=>a+v*r[k],0));
+  for(let i=0;i<4;i++)A[i][i]+=lam*A[i][i]+1e-10;
+  const dq=solve4(A,g),qn=q.map((v,i)=>v-dq[i]),rn=resid(m,qn,h,phi),cn=rn.reduce((a,v)=>a+v*v,0);
+  if(cn<c){const dc=c-cn;q=qn;r=rn;c=cn;lam=Math.max(lam/4,1e-12);if(dc<1e-26)break}else{lam*=8;if(lam>1e9)break}}
+ return{q,r,h,phi,bind:Math.max(0,...r.map(Math.abs)),J}}
+function solveFrom(m,h,phi,from){
+ from=from||{h:0,phi:0,q:[0,0,0,0]};const n=Math.max(1,Math.ceil(Math.max(Math.abs(h-from.h)/0.75,Math.abs(phi-from.phi)/(1.5*D2R))));
+ let sol=from;for(let i=1;i<=n;i++)sol=lm(m,from.h+(h-from.h)*i/n,from.phi+(phi-from.phi)*i/n,sol.q);return sol}
+const phiOf=(m,d)=>Math.asin(Math.max(-.95,Math.min(.95,d/m.S.track)));
+
+function icXZ(f1,a1,f2,a2,far){const d1=[a1[0]-f1[0],a1[2]-f1[2]],d2=[a2[0]-f2[0],a2[2]-f2[2]],den=d1[0]*d2[1]-d1[1]*d2[0];
+ if(Math.abs(den)<1e-9)return null;const t=((f2[0]-f1[0])*d2[1]-(f2[2]-f1[2])*d2[0])/den,p=[f1[0]+t*d1[0],f1[2]+t*d1[1]];return Math.abs(p[0])>far?null:p}
+function closest(p1,d1,p2,d2,far){const w=sub(p1,p2),a=dot(d1,d1),b=dot(d1,d2),c=dot(d2,d2),d=dot(d1,w),e=dot(d2,w),den=a*c-b*b;
+ if(den<1e-7*a*c)return null;const s=(b*e-c*d)/den,t=(a*e-b*d)/den,p=mul(add(add(p1,mul(d1,s)),add(p2,mul(d2,t))),.5);return Math.abs(p[0])>far?null:p}
+
+function analyze(m,h,d,from){
+ const S=m.S,s=m.s,phi=phiOf(m,d),sol=solveFrom(m,h,phi,from),T=xf(m,sol.q,h,phi),R=T.R;
+ const P=m.links.map(l=>({n:l.n,f:l.f,a:T(l.a),L0:l.L0}));const by=n=>P.find(p=>p.n===n);
+ const UL=by('UL'),UR=by('UR')||UL,LL=by('LL'),LR=by('LR');
+ const wL=T([0,S.track/2,S.rr]),wR=T([0,-S.track/2,S.rr]),C=T(m.C0);
+ const side=(U,Lo,w)=>{const gz=w[2]-S.rr,cx=w[0],ic=icXZ(U.f,U.a,Lo.f,Lo.a,m.far);let tan;
+  if(ic)tan=(ic[1]-gz)/((ic[0]-cx)*s);else{const dl=sub(Lo.f,Lo.a);tan=dl[2]/(dl[0]*s)}
+  return{ic,icL:ic?[s*(ic[0]-cx),ic[1]-gz]:null,as:tan*S.wb/(m.hAS-gz)*100,gz,cx,tan}};
+ const sl=side(UL,LL,wL),sr=side(UR,LR,wR);
+ const gz=(sl.gz+sr.gz)/2,as=(sl.as+sr.as)/2;
+ const ln=p=>[p.a,sub(p.f,p.a)];
+ const ru=by('UR')?closest(...ln(UL),...ln(UR),m.far):null,rl=closest(...ln(LL),...ln(LR),m.far);
+ let ax=null;const mdir=(a,b)=>nrm(add(nrm(sub(a.f,a.a)),nrm(sub(b.f,b.a))));
+ if(S.pan.on){const p=by('PH'),dd=sub(p.f,p.a),t=Math.abs(dd[1])>1e-6?-p.a[1]/dd[1]:0;ax=[add(p.a,mul(dd,t)),mdir(LL,LR)]}
+ else if(ru&&rl)ax=[ru,sub(rl,ru)];else if(rl)ax=[rl,mdir(UL,UR)];else if(ru)ax=[ru,mdir(LL,LR)];
+ let rc=null,rAng=null;if(ax&&Math.abs(ax[1][0])>1e-9){const t=(C[0]-ax[0][0])/ax[1][0];rc=ax[0][2]+t*ax[1][2]-gz;const dd=ax[1][0]*s<0?mul(ax[1],-1):ax[1];rAng=Math.atan2(dd[2],dd[0]*s)*R2D}
+ const dp=0.5*D2R,yp=lm(m,h,phi+dp,sol.q),ym=lm(m,h,phi-dp,sol.q),rs=(yp.q[3]-ym.q[3])/(2*dp);
+ const out={sol,h,d,phi,P,wL,wR,C,R,sl,sr,gz,as,ru,rl,ax,rc,rAng,rs,und:s*rs<0,
+  pinion:-s*sol.q[2]*R2D,dWB:-s*sol.q[0],lat:sol.q[1],yaw:sol.q[3]*R2D,bind:sol.bind,
+  travL:wL[2]-S.rr,travR:wR[2]-S.rr};
+ const U=UL,Lo=LL,X=p=>s*(p[0]-sl.cx),Z=p=>p[2]-sl.gz,uu=nrm(sub(U.f,U.a)),lu=nrm(sub(Lo.f,Lo.a)),half=S.mass*S.acc/2;
+ out.Fu=half*Z(Lo.a)/(s*uu[0]*(Z(U.a)-Z(Lo.a))+uu[2]*X(U.a))*(S.layout==='three'?2:1);
+ out.Fl=-half*Z(U.a)/(s*lu[0]*(Z(U.a)-Z(Lo.a))+lu[2]*X(Lo.a));
+ out.sepA=U.a[2]-Lo.a[2];out.sepF=U.f[2]-Lo.f[2];
+ if(S.sh.on){const sf=m.W(S.sh.f),sa=m.W(S.sh.a),Ls=q=>len(sub(xf(m,q.q,q.h,q.phi)(sa),sf));
+  const a1=lm(m,h+0.25,phi,sol.q),a0=lm(m,h-0.25,phi,sol.q),wz=q=>xf(m,q.q,q.h,q.phi)([0,S.track/2,S.rr])[2];
+  out.shock={f:sf,a:T(sa),len:len(sub(T(sa),sf)),mr:Math.abs((Ls(a1)-Ls(a0))/(wz(a1)-wz(a0)))}}
+ const dy=S.diff||0;
+ if(S.ds.on){const tc=[s*S.ds.tx,dy,S.ds.tz],yk=T([s*S.ds.px,dy,S.ds.pz]),pd=nrm(mv(R,[s*Math.cos(S.ds.pa*D2R),0,Math.sin(S.ds.pa*D2R)])),v=sub(tc,yk);
+  out.ds={tc,yk,pd,len:len(v),ang:Math.atan2(v[2],s*v[0])*R2D,op:Math.acos(Math.max(-1,Math.min(1,dot(nrm(v),pd))))*R2D,pin:Math.atan2(pd[2],s*pd[0])*R2D}}
+ /* Drag link: frame (pitman) end fixed, knuckle end rides on the axle with the steering wheel held.
+    The link cannot change length, so any change in the gap has to come out as steer at the knuckle. */
+ if(S.st&&S.st.on){const sf=m.W(S.st.f),sa0=m.W(S.st.a),sa=T(sa0),L0=len(sub(sa0,sf)),v=sub(sf,sa),dL=len(v)-L0,uy=Math.max(.3,Math.abs(nrm(v)[1]));
+  out.st={f:sf,a:sa,L0,dL,steer:dL/(Math.max(1,S.st.arm)*uy)*R2D,toDriver:(dL>=0?1:-1)*(sf[1]>=sa[1]?1:-1)>0}}
+ return out}
+
+function sweep(m){const S=m.S,H=[],F=[];let f={h:0,phi:0,q:[0,0,0,0]};
+ const N=24,up=[],dn=[];for(let i=0;i<=N;i++){const h=S.bump*i/N,a=analyze(m,h,0,f);f=a.sol;up.push(a)}
+ f={h:0,phi:0,q:[0,0,0,0]};for(let i=1;i<=N;i++){const h=-S.droop*i/N,a=analyze(m,h,0,f);f=a.sol;dn.push(a)}
+ H.push(...dn.reverse(),...up);
+ const fu=[],fd=[];f={h:0,phi:0,q:[0,0,0,0]};for(let i=0;i<=N;i++){const a=analyze(m,0,S.flex*i/N,f);f=a.sol;fu.push(a)}
+ f={h:0,phi:0,q:[0,0,0,0]};for(let i=1;i<=N;i++){const a=analyze(m,0,-S.flex*i/N,f);f=a.sol;fd.push(a)}
+ F.push(...fd.reverse(),...fu);return{H,F,ride:up[0],N}}
+
+/* Safety factors for one tube: yield, column buckling, bending with half the truck on it, rod end. Same formulas as the spreadsheet.
+   Mb (optional) is a bending moment the tube also has to carry, used for radius arms. */
+function tubeCheck(t,Lk,F,mass,Mb){const[E,Sy,rho]=MATS[t.mat]||MATS['Steel 4130 Q&T'],id=Math.max(0,t.od-2*t.wall),I=Math.PI/64*(t.od**4-id**4),A=Math.PI*(t.od**2-id**2)/4;
+ const Py=Sy*A,Pb=Math.PI**2*E*I/Lk**2,Pbend=Sy*I/(.125*t.od*Lk);
+ return{I,A,L:Lk,wt:Lk*A*rho,F,Py,Pb,Pbend,fsY:Math.abs(Py/F),fsB:Math.abs(Pb/F),fsBend:Math.abs(Pbend/(mass/2)),fsR:Math.abs(t.rod/F),fsTq:Mb?Sy*I/(Math.abs(Mb)*t.od/2):Infinity}}
+function strength(S,o){const L=n=>o.P.find(p=>p.n===n).L0;return{u:tubeCheck(S.tu,L('UL'),o.Fu,S.mass),l:tubeCheck(S.tl,L('LL'),o.Fl,S.mass)}}
+/*ENDCORE*/
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const AXN={rear:'Rear',front:'Front'},OTHER={rear:'front',front:'rear'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LAY={
+ tri4:{n:'Triangulated 4-link',d:'Two upper and two lower links, angled in the top view so the links themselves hold the axle side to side. No Panhard bar.'},
+ par4:{n:'Parallel 4-link + Panhard',d:'Two upper and two lower links running straight front to back. A Panhard bar holds the axle side to side.'},
+ three:{n:'3-link + Panhard',d:'One upper link, usually over the passenger side to clear a driver-side diff, plus two lowers and a Panhard bar.'},
+ wish:{n:'3-link with wishbone',d:'One A-shaped upper with two frame mounts and a single joint on the axle, plus two lowers. The wishbone holds the axle side to side, so there is no Panhard bar.'},
+ radius:{n:'Radius arms + Panhard',d:'One rigid arm per side, bolted to the axle at two points with a single pivot on the frame, plus a Panhard bar. Simple and strong, but the two arms fight each other in flex.'}};
+/* Example link numbers for each layout. X toward the middle of the truck, Y out (driver +), Z up from the floor. */
+const EX={
+ tri4:{uf:[32,19,28],ua:[-0.5,2,28],lf:[44,11,22],la:[3,24,17]},
+ par4:{uf:[30,15,27],ua:[-1,15,27],lf:[40,17,18],la:[2,17,14],pan:{f:[-6,17,26],a:[-6,-20,22]}},
+ three:{uf:[30,-9,28],ua:[1,-9,28],lf:[38,15,18],la:[2,22,14],pan:{f:[-6,17,26],a:[-6,-20,22]}},
+ wish:{uf:[30,15,28],ua:[1,0,29],lf:[40,15,20],la:[2,22,14]},
+ radius:{uf:[40,15,19],ua:[1,17,25],lf:[40,15,19],la:[2,17,15],pan:{f:[-6,17,26],a:[-6,-20,22]}}};
+const EXF={tri4:{uf:[30,12,30],ua:[2,5,27],lf:[38,14,19],la:[1,22,14]}};
+const tube=(od,wall,mat,rod)=>({od,wall,mat,rod});
+const DOM='Steel 1020/1026 DOM (typical)';
+const REAR={on:true,layout:'tri4',track:65,tireD:40,rr:20,tireW:12.5,uns:700,diff:0,uf:[32,19,28],ua:[-0.5,2,28],lf:[44,11,22],la:[3,24,17],pan:{on:false,f:[-6,17,26],a:[-6,-20,22]},
+ st:{on:false,f:[-9,14,29],a:[-9,-25,23],arm:6.5},sh:{on:true,f:[2,18,42],a:[0,20,14],ext:37.5,stroke:18.5},ds:{on:true,tx:60,tz:24,px:8,pz:20,pa:4.4},tu:tube(1.5,.188,'Alum 2024-T6',55000),tl:tube(1.75,.25,'Steel 4130 Q&T',55000)};
+const FRONT={on:true,layout:'tri4',track:66,tireD:40,rr:20,tireW:12.5,uns:1000,diff:10,uf:[30,12,30],ua:[2,5,27],lf:[38,14,19],la:[1,22,14],pan:{on:false,f:[-6,17,26],a:[-6,-20,22]},
+ st:{on:false,f:[-9,14,29],a:[-9,-25,23],arm:6.5},sh:{on:true,f:[-2,19,42],a:[0,21,14],ext:38,stroke:19},ds:{on:true,tx:50,tz:24,px:7,pz:20,pa:5.3},tu:tube(1.75,.25,DOM,40000),tl:tube(2,.25,DOM,40000)};
+const BASE={wb:116,cg:38,mass:5500,wf:52,brakeF:60,bump:9,droop:9,flex:18,fw:38,fz:27,acc:4};
+function setLayout(A,lay,front){const e=(front&&EXF[lay])||EX[lay];A.layout=lay;for(const k of['uf','ua','lf','la'])A[k]=e[k].slice();if(e.pan){A.pan.f=e.pan.f.slice();A.pan.a=e.pan.a.slice()}A.pan.on=HASPAN[lay];return A}
+const ax=(base,lay,extra)=>Object.assign(setLayout(clone(base),lay,base===FRONT),extra||{});
+const stOn={on:true,f:[-9,15,27.2],a:[-9,-23,23],arm:6.5};
+const PRESETS=[
+ {...BASE,name:'3-link front, triangulated 4-link rear',rear:ax(REAR,'tri4'),front:ax(FRONT,'three',{st:stOn})},
+ {...BASE,name:'Triangulated 4-link, front and rear',rear:ax(REAR,'tri4'),front:ax(FRONT,'tri4')},
+ {...BASE,name:'Parallel 4-link + Panhard, front and rear',rear:ax(REAR,'par4',{tu:tube(1.75,.25,DOM,40000),tl:tube(2,.25,DOM,40000)}),front:ax(FRONT,'par4',{st:stOn})},
+ {...BASE,name:'Radius arm front, wishbone 3-link rear',rear:ax(REAR,'wish',{tu:tube(1.75,.25,DOM,40000),tl:tube(2,.25,DOM,40000)}),front:ax(FRONT,'radius',{st:stOn})},
+ {...BASE,acc:6,name:'Rear axle only (original spreadsheet example)',rear:ax(REAR,'tri4'),front:ax(FRONT,'tri4',{on:false})}];
+function fix(o){const b=clone(PRESETS[0]);if(!o||typeof o!=='object')return b;o=clone(o);
+ if(o.uf&&!o.rear){const k0=o.axle==='front'?'front':'rear',a={};for(const k of['track','tireD','rr','tireW','uf','ua','lf','la','pan','sh','ds'])if(k in o)a[k]=o[k];a.tu=o.mu;a.tl=o.ml;a.uns=k0==='rear'?o.muR:o.muF;
+  const t={[k0]:a,[OTHER[k0]]:{on:false,uns:k0==='rear'?o.muF:o.muR}};for(const k of['name','wb','cg','mass','brakeF','fw','fz','acc','bump','droop','flex'])if(k in o)t[k]=o[k];o=t}
+ for(const k of['rear','front']){const a=o[k];if(!a||typeof a!=='object'){o[k]={on:false};continue}
+  if(!LAY[a.layout])a.layout=a.pan&&a.pan.on?'par4':(a.uf?'tri4':b[k].layout);if(!a.st)a.st={on:false}}
+ const m=(a,c)=>{for(const k in a)if(c&&c[k]!=null){if(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))m(a[k],c[k]);else if(typeof c[k]===typeof a[k]&&(!Array.isArray(a[k])||c[k].length===3))a[k]=c[k]}};m(b,o);
+ for(const k of['rear','front']){b[k].pan.on=HASPAN[b[k].layout];const bk={};for(const l in LAY){const e=o[k].bank&&o[k].bank[l];if(e&&['uf','ua','lf','la'].every(q=>Array.isArray(e[q])&&e[q].length===3))bk[l]=e}b[k].bank=bk;for(const t of['tu','tl'])if(!MATS[b[k][t].mat])b[k][t].mat='Steel 4130 Q&T'}
+ if(!b.rear.on&&!b.front.on)b.rear.on=true;return b}
+
+let store={};try{store=JSON.parse(localStorage.getItem('fourlink.v3')||localStorage.getItem('fourlink.v2')||'{}')}catch(e){}
+let S=fix(store.S),saved=Array.isArray(store.saved)?store.saved:[];
+let pin=store.pin?fix(store.pin):null,PM={};
+const ui=Object.assign({tab:'res',view:'3d',con:true,ax:'rear',show:'both',mv:'both',opp:false,mode:'basic',dockOpen:false,fold:{geo:true,st:true},pose:{rear:{h:0,d:0},front:{h:0,d:0}}},store.ui||{});
+const hist=[];let lastJSON=JSON.stringify(S);
+const persist=()=>{try{localStorage.setItem('fourlink.v3',JSON.stringify({S,saved,ui,pin}))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>({S,ui}));
+
+let M={},cur={},last={},SW={},SENS={};
+const onAx=()=>['rear','front'].filter(a=>S[a].on);
+const shown=()=>{const on=onAx();let l=ui.show==='both'?on:on.filter(a=>a===ui.show);if(!l.length)l=on;if(ui.view==='end'&&l.length>1)l=[S[ui.ax].on?ui.ax:on[0]];return l};
+
+/* ---------- what each layout asks you to measure: [key, label, name used in tips, colour, signed Y] ---------- */
+const LO=[['lf','Lower link, frame end','lower link at the frame end','st'],['la','Lower link, axle end','lower link at the axle end','st']];
+const PTS={
+ tri4:[['uf','Upper link, frame end','upper link at the frame end','ac'],['ua','Upper link, axle end','upper link at the axle end','ac'],...LO],
+ three:[['uf','Upper link, frame end','upper link at the frame end','ac',1],['ua','Upper link, axle end','upper link at the axle end','ac',1],...LO],
+ wish:[['uf','Wishbone, frame mount','wishbone at its frame mounts','ac'],['ua','Wishbone, joint on the axle','wishbone at its axle joint','ac',1],...LO],
+ radius:[['lf','Radius arm, frame pivot','radius arm at its frame pivot','st'],['ua','Radius arm, upper axle mount','radius arm at its upper axle mount','ac'],['la','Radius arm, lower axle mount','radius arm at its lower axle mount','st']]};
+PTS.par4=PTS.tri4;
+const PANP=[['pan.f','Panhard bar, frame end','Panhard bar at the frame end','ph',1],['pan.a','Panhard bar, axle end','Panhard bar at the axle end','ph',1]];
+const STP=[['st.f','Drag link, pitman arm end','drag link at the pitman arm end','dl',1],['st.a','Drag link, knuckle end','drag link at the knuckle end','dl',1]];
+const SHP=[['sh.f','Shock, frame mount','','mut'],['sh.a','Shock, axle mount','','mut']];
+const PAIRS={tri4:[['uf','ua','UL'],['lf','la','LL']],radius:[['lf','ua','UL'],['lf','la','LL']]};PAIRS.par4=PAIRS.three=PAIRS.wish=PAIRS.tri4;
+const dig=(o,p)=>p.split('.').reduce((x,k)=>x[k],o);
+
+/* ---------- forms ---------- */
+const rp=p=>p.replace('@',ui.ax);
+const getP=p=>dig(S,rp(p)),setP=(p,v)=>{const ks=rp(p).split('.'),k=ks.pop();ks.reduce((o,k)=>o[k],S)[k]=v};
+const idOf=p=>'f-'+p.replace('@','ax').replace(/\./g,'-');
+const num=(p,l,u,w)=>`<label class="f${w?' w':''}"><span>${l}${u?` (${u})`:''}</span><input type="number" step="any" id="${idOf(p)}" data-p="${p}"></label>`;
+const pt=([k,l,,c,sg])=>{const p='@.'+k,X=ui.ax==='front'?'Rearward':'Forward';return`<div class="pt" data-k="${k}"><div><i class="d" style="background:var(--${c})"></i>${l}</div><div class="xyz">${[X,sg?'Out (driver +)':'Out','Up'].map((a,i)=>`<label><span>${a}</span><input type="number" step="any" id="${idOf(p+'.'+i)}" data-p="${p}.${i}" aria-label="${l}, ${a}"></label>`).join('')}</div></div>`};
+const sw=(p,l)=>`<label class="sw" title="${l}"><input type="checkbox" id="${idOf(p)}" data-p="${p}" aria-label="${l}"><i></i></label>`;
+const sec=(t,sb,body,tog)=>`<div class="sec${tog&&!getP(tog)?' off':''}"><h3><span>${t}</span>${tog?sw(tog,t):''}</h3>${sb?`<p class="sub">${sb}</p>`:''}<div class="body">${body}</div></div>`;
+$('truckForm').innerHTML=sec('Whole truck','These apply to both axles.',`<div class="fl">${num('wb','Wheelbase','in')}${num('mass','Weight','lb')}${num('cg','CG height','in')}${num('wf','Weight on front','%')}${num('brakeF','Front brake share','%')}${num('bump','Up travel','in')}${num('droop','Down travel','in')}${num('flex','Max flex, tire to tire','in')}${num('fw','Frame rail spacing','in')}${num('fz','Frame rail bottom height','in')}</div>`);
+function buildGeo(){const a=ui.ax,A=S[a],lay=A.layout,front=a==='front',dir=front?'toward the rear of the truck':'toward the front of the truck',oth=S[OTHER[a]].on;
+ let h=`<div class="sec"><h3>${AXN[a]} axle</h3><div class="seg lt" id="onSeg" role="group" aria-label="Is this axle part of the build"><button type="button" data-on="1" aria-pressed="${A.on}">Building this axle</button><button type="button" data-on="0" aria-pressed="${!A.on}" ${oth?'':'disabled'}>Not building it</button></div>
+  <p class="note" style="margin-top:8px">${A.on?(oth?`Pick "Not building it" to leave the ${a} axle out of the drawing and the numbers.`:`This is the only axle switched on, so it has to stay on.`):`The ${a} axle is left out. Nothing below is drawn or calculated until you switch it back on. Your numbers for it are kept.`}</p></div>`;
+ if(A.on){
+  h+=`<div class="sec"><h3>Link layout</h3><label class="f"><span>What kind of suspension is on the ${a} axle?</span><select id="laySel">${Object.keys(LAY).map(k=>`<option value="${k}"${k===lay?' selected':''}>${LAY[k].n}</option>`).join('')}</select></label><p class="note" style="margin-top:8px">${LAY[lay].d}</p><p class="note" style="margin-top:6px">Each layout keeps its own link numbers, so you can switch back and forth without losing anything. A layout you have not used yet starts from example numbers.</p></div>`;
+  h+=`<ul class="warns" id="chk"></ul>`;
+  const P=PTS[lay],ln=n=>`<p class="calc" data-len="${n}"></p>`;
+  const links=lay==='radius'?pt(P[0])+pt(P[1])+pt(P[2])+ln('RA'):pt(P[0])+pt(P[1])+ln('UL')+pt(P[2])+pt(P[3])+ln('LL');
+  const sb={tri4:'Driver side links. The passenger side is mirrored.',par4:'Driver side links. The passenger side is mirrored.',three:'The single upper link can sit anywhere: enter "Out" as a minus number if it is on the passenger side. Lower links are the driver side, mirrored.',wish:'Enter the driver-side frame mount of the wishbone (the other is mirrored) and its one joint on the axle. Lower links are the driver side, mirrored.',radius:'Driver side arm. The passenger side is mirrored.'}[lay];
+  h+=sec('Link mounts',`${sb} "${front?'Rearward':'Forward'}" is from the axle centreline ${dir}; use a minus number for a bolt on the other side of the axle centreline.`,links);
+  if(HASPAN[lay])h+=sec('Panhard bar','One bar, so measure both ends as they are: "Out" is a plus number on the driver side and a minus number on the passenger side.',pt(PANP[0])+pt(PANP[1])+ln('PH'));
+  h+=sec('Steering drag link','Switch on to check bump steer. The frame end is the joint on the pitman arm; the other end is the joint on the knuckle or tie rod, with the wheels pointing straight.',pt(STP[0])+pt(STP[1])+ln('ST')+`<div class="fl" style="margin-top:12px">${num('@.st.arm','Steering arm length: kingpin to the drag link bolt','in',1)}</div>`,'@.st.on');
+  h+=sec('Axle and tires','',`<div class="fl">${num('@.track','Track, tire centre to tire centre','in')}${num('@.tireD','Tire diameter','in')}${num('@.rr','Floor to axle centre','in')}${num('@.tireW','Tire width','in')}${num('@.uns','Axle, wheels and tires weight','lb')}${num('@.diff','Diff offset toward driver side','in')}</div><button class="btn full" id="copyAx" type="button" style="margin-top:12px">Copy all numbers from the ${OTHER[a]} axle</button>`);
+  h+=sec('Shock or coilover','Driver side, mirrored.',pt(SHP[0])+pt(SHP[1])+`<div class="fl" style="margin-top:12px">${num('@.sh.ext','Extended length','in')}${num('@.sh.stroke','Stroke','in')}</div>`,'@.sh.on');
+  h+=sec('Driveshaft','In line with the diff.',`<div class="fl">${num('@.ds.tx','Transfer case output, '+(front?'rearward':'forward'),'in')}${num('@.ds.tz','Transfer case output, up','in')}${num('@.ds.px','Pinion yoke, '+(front?'rearward':'forward'),'in')}${num('@.ds.pz','Pinion yoke, up','in')}${num('@.ds.pa','Pinion angle, nose up','°')}</div>`,'@.ds.on')}
+ $('geoForm').innerHTML=h;fillForm()}
+function fillForm(){document.querySelectorAll('[data-p]').forEach(e=>{const v=getP(e.dataset.p);if(e.type==='checkbox')e.checked=!!v;else if(document.activeElement!==e)e.value=v})}
+function fillLens(){const a=ui.ax,m=M[a];if(!m)return;const L=n=>{const l=m.links.find(l=>l.n===n);return l?l.L0:null},lay=m.S.layout,A=m.S,t=' Tape the real part bolt centre to bolt centre: if it is more than about ¼ in different, one of these numbers is off.';
+ const txt={UL:lay==='wish'?`Each wishbone leg works out to <b>${f(L('UL'),2)} in</b> from frame mount to axle joint.`+t:`This link works out to <b>${f(L('UL'),2)} in</b> long.`+t,
+  LL:`This link works out to <b>${f(L('LL'),2)} in</b> long.`+t,RA:`The arm works out to <b>${f(L('UL'),2)} in</b> from frame pivot to upper axle mount and <b>${f(L('LL'),2)} in</b> to the lower one.`+t,
+  PH:`The bar works out to <b>${f(L('PH'),2)} in</b> long.`+t,ST:`The drag link works out to <b>${f(len(sub(A.st.f,A.st.a)),2)} in</b> long.`+t};
+ document.querySelectorAll('[data-len]').forEach(e=>e.innerHTML=txt[e.dataset.len]||'')}
+function renderChecks(){const el=$('chk');if(!el)return;const a=ui.ax,A=S[a],lay=A.layout,out=[],P=PTS[lay].concat(HASPAN[lay]?PANP:[],A.st.on?STP:[],A.sh.on?SHP:[]),nm=k=>P.find(p=>p[0]===k)[1];
+ for(const[k,l,,,sg]of P){const p=dig(A,k);
+  if(!sg&&p[1]<0)out.push(`${l}: "Out" is a minus number. Enter the driver side as a plus number; the passenger side is mirrored for you.`);
+  if(p[2]<2||p[2]>A.tireD*1.7)out.push(`${l}: ${p[2]} in up from the floor looks wrong. "Up" is floor to the centre of the bolt.`);
+  if(Math.abs(p[1])>A.track/2+A.tireW/2)out.push(`${l}: ${Math.abs(p[1])} in out puts it outside the tire.`)}
+ for(const[fk,ak]of PAIRS[lay]){const L=len(sub(A[fk],A[ak]));
+  if(A[fk][0]<=A[ak][0])out.push(`${nm(fk)} is closer to the axle centreline than ${nm(ak).toLowerCase()}. Are the two ends swapped?`);
+  else if(L<8)out.push(`${nm(fk)} to ${nm(ak).toLowerCase()} is only ${f(L,1)} in. That is very short for a link.`);
+  else if(L>80)out.push(`${nm(fk)} to ${nm(ak).toLowerCase()} is ${f(L,1)} in. That is very long for a link.`)}
+ if(A.ua[2]<=A.la[2])out.push('At the axle, the upper mount is not higher than the lower mount. Check the two "Up" numbers.');
+ if(Math.abs(A.rr-A.tireD/2)>A.tireD*.12)out.push(`Floor to axle centre (${A.rr} in) should be a little under half the tire diameter (${f(A.tireD/2,1)} in).`);
+ if(A.sh.on&&A.sh.stroke>=A.sh.ext)out.push('Shock stroke is not smaller than its extended length.');
+ el.innerHTML=out.map(t=>`<li>${t}</li>`).join('')}
+
+/* live picture of what is being measured */
+let gFocus=null;
+const guideEl=document.createElement('div');guideEl.className='guide';
+const fracEl=document.createElement('div');fracEl.className='frac';fracEl.setAttribute('role','group');fracEl.setAttribute('aria-label','Fraction of an inch');
+fracEl.innerHTML='<span>Type the whole inches, then tap the fraction.</span>'+['0','1/8','1/4','3/8','1/2','5/8','3/4','7/8'].map((t,i)=>`<button type="button" data-fr="${i/8}">${t}</button>`).join('')+'<button type="button" data-fr="+">+1/16</button><button type="button" data-fr="-">+/−</button>';
+let lastField=null;
+for(const ev of['pointerdown','mousedown'])fracEl.addEventListener(ev,e=>e.preventDefault());
+fracEl.addEventListener('click',e=>{const b=e.target.closest('[data-fr]'),t=lastField;if(!b||!t||!t.isConnected)return;let v=parseFloat(t.value)||0;const sg=v<0?-1:1,k=b.dataset.fr;
+ v=k==='-'?-v:k==='+'?v+sg/16:sg*(Math.trunc(Math.abs(v))+ +k);t.value=+v.toFixed(4);t.dispatchEvent(new Event('input',{bubbles:true}))});
+function drawGuide(){const el=guideEl,a=ui.ax,A=S[a];if(!A.on){el.remove();fracEl.remove();return}
+ const front=a==='front',lay=A.layout,P=PTS[lay].concat(HASPAN[lay]?PANP:[],A.st.on?STP:[],A.sh.on?SHP:[]),V=k=>dig(A,k),SG=k=>!!P.find(p=>p[0]===k)[4];
+ const segs=PAIRS[lay].map(([fk,ak],i)=>[fk,ak,i?'st':'ac']);if(lay==='radius')segs.push(['ua','la','ink']);if(HASPAN[lay])segs.push(['pan.f','pan.a','ph']);if(A.st.on)segs.push(['st.f','st.a','dl']);if(A.sh.on)segs.push(['sh.f','sh.a','mut']);
+ const foc=P.find(p=>p[0]===gFocus)||P[0],fv=V(foc[0]);
+ const r=A.tireD/2,xs=P.map(p=>V(p[0])[0]),zs=P.map(p=>V(p[0])[2]),x0=Math.min(-r,...xs)-2,x1=Math.max(r,...xs)+3,z1=Math.max(A.tireD,...zs)+3,yh=A.track/2+A.tireW/2+2;
+ const k1=Math.min(168/(x1-x0),112/z1),SX=x=>front?176-(x-x0)*k1:8+(x-x0)*k1,SZ=z=>130-z*k1;
+ const k2=Math.min(166/(x1-x0),112/(2*yh)),TX=x=>front?356-(x-x0)*k2:190+(x-x0)*k2,TY=y=>74-y*k2;
+ const c=n=>`var(--${n})`,L=(x1,y1,x2,y2,col,w,ex='')=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" style="stroke:${col}" stroke-width="${w}" stroke-linecap="round" ${ex}/>`;
+ const T=(x,y,t,anc='start')=>{const w=t.length*6.4+6,xb=anc==='middle'?x-w/2:anc==='end'?x-w+3:x-3;return`<rect x="${xb.toFixed(1)}" y="${(y-11).toFixed(1)}" width="${w.toFixed(1)}" height="14.5" rx="3" style="fill:var(--pn2)" opacity=".92"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11.5" font-weight="600" text-anchor="${anc}" style="fill:${c('ink')}">${t}</text>`};
+ let s=`<text x="8" y="11" font-size="11" style="fill:${c('mut')}">Side view</text><text x="190" y="11" font-size="11" style="fill:${c('mut')}">Top view, driver side up</text><text x="356" y="134" font-size="11" text-anchor="end" style="fill:${c('mut')}">front of truck →</text>`;
+ s+=L(4,130,180,130,c('mut'),1.5)+`<circle cx="${SX(0)}" cy="${SZ(A.rr)}" r="${r*k1}" style="fill:${c('rub')}" opacity=".3"/>`+L(SX(0),16,SX(0),130,c('mut'),1,'stroke-dasharray="3 3"');
+ s+=L(186,TY(0),360,TY(0),c('mut'),1,'stroke-dasharray="3 3"')+L(TX(0),TY(A.track/2),TX(0),TY(-A.track/2),c('ink'),3);
+ for(const g of[1,-1])s+=`<rect x="${Math.min(TX(-r),TX(r))}" y="${TY(g*A.track/2)-A.tireW*k2/2}" width="${A.tireD*k2}" height="${A.tireW*k2}" rx="3" style="fill:${c('rub')}" opacity=".3"/>`;
+ s+=`<circle cx="${TX(0)}" cy="${TY(A.diff||0)}" r="${5.5*k2}" style="fill:${c('mut')}" opacity=".6"/>`;
+ for(const[fk,ak,col]of segs){const p=V(fk),q=V(ak);s+=L(SX(p[0]),SZ(p[2]),SX(q[0]),SZ(q[2]),c(col),3)+L(TX(p[0]),TY(p[1]),TX(q[0]),TY(q[1]),c(col),3);
+  if(!(SG(fk)&&SG(ak)))s+=L(TX(p[0]),TY(SG(fk)?p[1]:-p[1]),TX(q[0]),TY(SG(ak)?q[1]:-q[1]),c(col),3,'opacity=".35"')}
+ for(const p of P){const v=V(p[0]);s+=`<circle cx="${SX(v[0])}" cy="${SZ(v[2])}" r="2.6" style="fill:${c('ink')}"/><circle cx="${TX(v[0])}" cy="${TY(v[1])}" r="2.6" style="fill:${c('ink')}"/>`}
+ const px=SX(fv[0]),pz=SZ(fv[2]),tx=TX(fv[0]),ty=TY(fv[1]),hi=c('ink');
+ s+=L(SX(0),pz,px,pz,hi,1.5)+L(px,130,px,pz,hi,1.5)+L(tx,TY(0),tx,ty,hi,1.5);
+ s+=`<circle cx="${px}" cy="${pz}" r="6.5" style="fill:${c(foc[3])};stroke:${c('pn')}" stroke-width="2"/><circle cx="${tx}" cy="${ty}" r="6.5" style="fill:${c(foc[3])};stroke:${c('pn')}" stroke-width="2"/>`;
+ s+=T((SX(0)+px)/2,pz-6,f(Math.abs(fv[0]),1)+'″','middle')+T(px+(px>140?-8:8),(130+pz)/2+4,f(fv[2],1)+'″',px>140?'end':'start')+T(tx+(tx>320?-8:8),Math.abs(ty-TY(0))<24?(ty<TY(0)?ty-10:ty+18):(TY(0)+ty)/2+4,f(Math.abs(fv[1]),1)+'″',tx>320?'end':'start');
+ const xw=fv[0]>=0?(front?'behind':'forward of'):(front?'ahead of':'behind'),yw=foc[4]?(fv[1]>=0?'toward the driver side from the truck centreline':'toward the passenger side from the truck centreline'):'out from the truck centreline';
+ el.innerHTML=`<svg viewBox="0 0 364 136" role="img" aria-label="Where ${foc[1]} is measured">${s}</svg><p><b>${foc[1]}:</b> ${f(Math.abs(fv[0]),1)} in ${xw} the axle centreline, ${f(Math.abs(fv[1]),1)} in ${yw}, ${f(fv[2],1)} in up from the floor.</p>`;
+ const host=document.querySelector(`#geoForm .pt[data-k="${foc[0]}"]`);if(host&&el.parentNode!==host){host.appendChild(fracEl);host.appendChild(el)}}
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.panel input[type=number],.panel input[type=text]'))document.body.classList.add('typing');
+ const mm=t.dataset&&t.dataset.p&&t.dataset.p.match(/^@\.(.+)\.\d$/);if(mm){lastField=t;gFocus=mm[1];drawGuide()}});
+document.addEventListener('focusout',()=>document.body.classList.remove('typing'));
+
+let pushT=0;
+function touch(){clearTimeout(pushT);const before=lastJSON;pushT=setTimeout(()=>{if(before!==JSON.stringify(S)){hist.push(before);if(hist.length>60)hist.shift()}lastJSON=JSON.stringify(S);$('undo').disabled=!hist.length},500)}
+function onField(e){const t=e.target,p=t.dataset.p;if(!p)return;let v;
+ if(t.type==='checkbox')v=t.checked;else if(t.tagName==='SELECT')v=t.value;else{v=parseFloat(t.value);if(!isFinite(v))return}
+ touch();setP(p,v);if(t.type==='checkbox')buildGeo();rebuild()}
+document.addEventListener('input',onField);document.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')onField(e)});
+$('geoForm').addEventListener('click',e=>{const on=e.target.closest('[data-on]');
+ if(on&&!on.disabled){touch();S[ui.ax].on=on.dataset.on==='1';if(!S[ui.ax].on&&ui.show===ui.ax)ui.show='both';buildGeo();rebuild();return}
+ if(e.target.closest('#copyAx')){touch();const k=S[ui.ax].diff;S[ui.ax]=Object.assign(clone(S[OTHER[ui.ax]]),{on:true,diff:k});buildGeo();rebuild()}});
+$('geoForm').addEventListener('change',e=>{if(e.target.id!=='laySel')return;touch();const A=S[ui.ax],nv=e.target.value;
+ (A.bank||(A.bank={}))[A.layout]={uf:A.uf.slice(),ua:A.ua.slice(),lf:A.lf.slice(),la:A.la.slice()};const b=A.bank[nv],pf=A.pan.f,pa=A.pan.a;
+ if(b){A.layout=nv;for(const q of['uf','ua','lf','la'])A[q]=b[q].slice();A.pan.on=HASPAN[nv]}else{setLayout(A,nv,ui.ax==='front');A.pan.f=pf;A.pan.a=pa}
+ gFocus=null;lastField=null;buildGeo();rebuild()});
+
+/* ---------- colours ---------- */
+const C={};const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+function readCols(){for(const n of['bg','pn','pn2','ink','mut','ln','ac','st','ph','dl','ok','warn','bad','rub','gnd']){probe.style.color=`var(--${n})`;C[n]=getComputedStyle(probe).color}C.cbg=getComputedStyle($('cv')).backgroundColor}
+const alpha=(c,a)=>c.replace(/rgba?\(([^)]+)\)/,(m,x)=>`rgba(${x.split(',').slice(0,3).join(',')},${a})`);
+
+/* ---------- drawing ---------- */
+const cv=$('cv'),ctx=cv.getContext('2d');
+const cam={zoom:1,px:0,py:0,az:-2.05,el:.45};const fit={k:1,cx:0,cy:0,tgt:[0,0,0],dist:400};
+function basis(){const v=ui.view;if(v==='3d')return{az:cam.az,el:cam.el,persp:true};if(v==='top')return{az:0,el:Math.PI/2};if(v==='end')return{az:-M[shown()[0]].s*Math.PI/2,el:0};return{az:0,el:0}}
+function projector(){const{az,el,persp}=basis(),ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el),t=fit.tgt,dist=fit.dist;
+ return p=>{const x=p[0]-t[0],y=p[1]-t[1],z=p[2]-t[2],x1=x*ca+y*sa,y1=-x*sa+y*ca,up=z*ce+y1*se,dp=y1*ce-z*se,f=persp?dist/(dist+dp):1;
+  return[fit.cx+cam.px+x1*f*fit.k*cam.zoom,fit.cy+cam.py-up*f*fit.k*cam.zoom,dp,f*fit.k*cam.zoom]}}
+function refit(){const W=cv.clientWidth,H=cv.clientHeight,pts=[],sh=shown();if(!W||!sh.every(a=>cur[a]))return;
+ for(const a of sh){const o=cur[a],m=M[a],A=m.S,off=p=>[p[0]+m.x0,p[1],p[2]];
+  o.P.forEach(p=>pts.push(off(p.f),off(p.a)));
+  for(const w of[o.wL,o.wR])for(const dx of[-1,1])for(const dz of[-1,1])for(const dy of[-1,1])pts.push(off(add(w,[dx*A.tireD/2,dy*A.tireW/2,dz*A.tireD/2])));
+  if(o.shock)pts.push(off(o.shock.f));if(o.ds)pts.push(off(o.ds.tc));if(o.st)pts.push(off(o.st.f),off(o.st.a));
+  if(ui.view==='side'&&ui.con){pts.push([m.x0+m.s*(A.wb+A.tireD/2),0,0],[m.x0,0,m.hAS+5]);const ix=o.sl.ic&&o.sl.ic[0]*m.s;if(o.sl.ic&&ix>-.2*A.wb&&ix<1.3*A.wb&&Math.abs(o.sl.ic[1])<3*A.tireD)pts.push([m.x0+o.sl.ic[0],0,o.sl.ic[1]])}}
+ const mn=[0,1,2].map(i=>Math.min(...pts.map(p=>p[i]))),mx=[0,1,2].map(i=>Math.max(...pts.map(p=>p[i])));
+ fit.tgt=mul(add(mn,mx),.5);fit.dist=5*Math.max(...[0,1,2].map(i=>mx[i]-mn[i]));fit.k=1;fit.cx=0;fit.cy=0;const sp=pts.map(projector());
+ const a=[Math.min(...sp.map(p=>p[0])),Math.max(...sp.map(p=>p[0])),Math.min(...sp.map(p=>p[1])),Math.max(...sp.map(p=>p[1]))];
+ const pad=W<600?10:28;fit.k=Math.min((W-2*pad)/Math.max(1,a[1]-a[0]),(H-2*pad-44)/Math.max(1,a[3]-a[2]));
+ fit.cx=W/2-(a[0]+a[1])/2*fit.k;fit.cy=H/2+20-(a[2]+a[3])/2*fit.k}
+function resetCam(){cam.zoom=1;cam.px=0;cam.py=0;cam.az=-2.05;cam.el=.45;refit()}
+
+function draw(){const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight,sh=shown();if(!W||!sh.every(a=>cur[a]))return;
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ const pr=projector(),L=[],top=[],light=nrm([-.3,-.5,.8]),v=ui.view;
+ const shade=(c,n)=>{const k=.55+.45*Math.max(0,dot(n,light));return c.replace(/rgba?\(([^)]+)\)/,(m,x)=>`rgb(${x.split(',').slice(0,3).map(q=>Math.round(q*k)).join(',')})`)};
+ const ext=a=>{const A=S[a],m=M[a],mid=Math.max(A.uf[0],A.lf[0],A.ds.on?A.ds.tx:0)+12;return[m.x0-m.s*26,m.x0+m.s*mid]};
+ const xs=sh.flatMap(ext),rx0=Math.min(...xs),rx1=Math.max(...xs);
+ for(const y of[S.fw/2,-S.fw/2])L.push({k:'p',p:[[rx0,y,S.fz],[rx1,y,S.fz],[rx1,y,S.fz+6],[rx0,y,S.fz+6]].map(pr),c:alpha(C.mut,.3),st:alpha(C.mut,.55)});
+ for(const a of sh){const o=cur[a],m=M[a],A=m.S,s=m.s,r=A.tireD/2,P=p=>pr([p[0]+m.x0,p[1],p[2]]);
+  const line=(p,q,w,c,dash,lay)=>(lay||L).push({k:'l',p:[P(p),P(q)],w,c,dash});
+  const poly=(ps,c,st,lay)=>(lay||L).push({k:'p',p:ps.map(P),c,st});
+  const dotp=(p,rr,c,lay)=>(lay||L).push({k:'d',p:[P(p)],r:rr,c});
+  const text=(p,t,c)=>top.push({k:'t',p:[P(p)],t,c});
+  for(const w of[o.wL,o.wR]){const g=w[2]-A.rr,e=A.tireD*.7;poly([[w[0]-e,w[1]-A.tireW,g],[w[0]+e,w[1]-A.tireW,g],[w[0]+e,w[1]+A.tireW,g],[w[0]-e,w[1]+A.tireW,g]],alpha(C.gnd,.5))}
+  const ay=nrm(mv(o.R,[0,1,0])),axx=nrm(cross(ay,[0,0,1])),az=cross(axx,ay),N=26;
+  for(const w of[o.wL,o.wR]){const sg=w===o.wL?1:-1,ring=(off,rr)=>Array.from({length:N},(_,i)=>{const t=i/N*2*Math.PI;return add(add(w,mul(ay,off)),add(mul(axx,rr*Math.cos(t)),mul(az,rr*Math.sin(t))))});
+   const Aa=ring(A.tireW/2,r),B=ring(-A.tireW/2,r);
+   for(let i=0;i<N;i++){const j=(i+1)%N,n=nrm(sub(mul(add(Aa[i],Aa[j]),.5),add(w,mul(ay,A.tireW/2))));poly([Aa[i],Aa[j],B[j],B[i]],shade(C.rub,n))}
+   poly(sg>0?B:Aa,shade(C.rub,mul(ay,-sg)));poly(sg>0?Aa:B,shade(C.rub,mul(ay,sg)));poly(ring(sg*(A.tireW/2+.1),r*.45),alpha(C.mut,.9),C.ink)}
+  const hub=y=>add(o.C,mv(o.R,[0,y,0]));line(hub(A.track/2-A.tireW/2),hub(-A.track/2+A.tireW/2),3.6,C.ink);
+  /* diff housing, offset as entered, with the pinion snout pointing at the middle of the truck */
+  const dc=hub(A.diff||0);
+  poly(Array.from({length:20},(_,i)=>{const t=i/20*2*Math.PI;return add(dc,mv(o.R,[6.5*Math.cos(t),0,6.5*Math.sin(t)]))}),C.pn2,C.ink);
+  poly(Array.from({length:20},(_,i)=>{const t=i/20*2*Math.PI;return add(dc,mv(o.R,[6.5*Math.cos(t),6.5*Math.sin(t),0]))}),C.pn2,C.ink);
+  line(dc,add(dc,mv(o.R,[s*10,0,0])),4.5,C.ink);
+  const lc={U:C.ac,L:C.st,P:C.ph};
+  for(const p of o.P){line(p.f,p.a,p.n[0]==='L'?2:1.7,lc[p.n[0]]);dotp(p.f,4,C.ink);dotp(p.a,4,C.ink)}
+  if(A.layout==='radius')for(const g of['L','R'])line(o.P.find(p=>p.n==='U'+g).a,o.P.find(p=>p.n==='L'+g).a,2.2,C.ink);
+  if(o.st){line(o.st.f,o.st.a,1.5,C.dl);dotp(o.st.f,4,C.ink);dotp(o.st.a,4,C.ink)}
+  if(o.shock){const q=o.shock,dir=nrm(sub(q.f,q.a)),bl=Math.min(q.len*.55,A.sh.ext-A.sh.stroke);
+   for(const g of[1,-1]){const Aq=[q.a[0],g*q.a[1],q.a[2]],dd=[dir[0],g*dir[1],dir[2]];line(Aq,add(Aq,mul(dd,bl)),2.1,C.mut);line(add(Aq,mul(dd,bl)),[q.f[0],g*q.f[1],q.f[2]],.8,C.ink)}}
+  if(o.ds){line(o.ds.yk,o.ds.tc,1.6,C.mut);dotp(o.ds.tc,3.5,C.ink);dotp(o.ds.yk,3.5,C.ink)}
+  if(sh.length>1&&v!=='end')text([o.C[0]-8,v==='top'?A.track/2+A.tireW:0,o.C[2]+r+(v==='top'?0:7)],AXN[a].toUpperCase(),C.mut);
+  if(ui.con){const fx=s*A.wb,dl=[6,5],U=o.P.find(p=>p.n==='UL'),Lo=o.P.find(p=>p.n==='LL');
+   const ex=(p,q,toX)=>{const d=sub(q,p);return Math.abs(d[0])<1e-9?q:add(p,mul(d,(toX-p[0])/d[0]))};
+   if(v==='side'||v==='3d'){const y=v==='3d'?A.track/2+A.tireW:0,yz=p=>[p[0],y,p[2]],sl=o.sl,cp=[sl.cx,y,sl.gz];
+    if(sl.ic){const ic=[sl.ic[0],y,sl.ic[1]];line(yz(U.a),ic,1,alpha(C.ac,.8),dl,top);line(yz(Lo.a),ic,1,alpha(C.st,.8),dl,top);
+     line(cp,ex(cp,ic,fx),1.4,C.ink,null,top);dotp(ic,5,C.ac,top);text(ic,'IC',C.ink)}
+    else{const d=sub(Lo.f,Lo.a);line(cp,add(cp,mul(d,(fx-cp[0])/d[0])),1.4,C.ink,null,top)}
+    if(v==='side'){line(cp,[fx,y,m.hAS],1,alpha(C.mut,.9),[2,4],top);text([fx*.5,y,m.hAS*.5+2],'100%',C.mut);
+     if(!sh.includes(OTHER[a]))poly(Array.from({length:32},(_,i)=>{const t=i/32*2*Math.PI;return[fx+r*Math.cos(t),y,sl.gz+A.rr+r*Math.sin(t)]}),alpha(C.mut,.12),alpha(C.mut,.5),top)}}
+   if(o.ax&&v!=='side'){const[p,d]=o.ax,t0=(-s*22-p[0])/d[0],t1=(s*A.wb*.6-p[0])/d[0];if(isFinite(t0)&&isFinite(t1))line(add(p,mul(d,t0)),add(p,mul(d,t1)),1.2,alpha(C.ink,.75),[8,5],top)}
+   if(!A.pan.on){if(o.ru)dotp(o.ru,4,C.ac,top);if(o.rl)dotp(o.rl,4,C.st,top)}
+   if(o.rc!=null&&v!=='side'){const rcp=[o.C[0],0,o.rc+o.gz];dotp(rcp,5.5,C.ink,top);text(rcp,`RC ${o.rc.toFixed(1)}`,C.ink)}}}
+ if(ui.con&&(v==='side'||v==='3d')){const p=pr([S.wb*S.wf/100,0,S.cg]);top.push({k:'d',p:[p],r:6,c:C.ink},{k:'t',p:[p],t:'CG',c:C.ink})}
+ L.sort((a,b)=>b.p.reduce((s,q)=>s+q[2],0)/b.p.length-a.p.reduce((s,q)=>s+q[2],0)/a.p.length);
+ ctx.lineCap='round';ctx.lineJoin='round';
+ for(const it of[...L,...top]){const p=it.p;
+  if(it.k==='l'){ctx.strokeStyle=it.c;ctx.lineWidth=Math.max(1.2,it.w*(it.dash?1:(p[0][3]+p[1][3])/2*.55));ctx.setLineDash(it.dash||[]);ctx.beginPath();ctx.moveTo(p[0][0],p[0][1]);ctx.lineTo(p[1][0],p[1][1]);ctx.stroke();ctx.setLineDash([])}
+  else if(it.k==='p'){ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();if(it.c){ctx.fillStyle=it.c;ctx.fill()}if(it.st){ctx.strokeStyle=it.st;ctx.lineWidth=1;ctx.stroke()}}
+  else if(it.k==='d'){ctx.fillStyle=it.c;ctx.beginPath();ctx.arc(p[0][0],p[0][1],Math.min(it.r,Math.max(2,it.r*p[0][3]/3.2)),0,7);ctx.fill()}
+  else{ctx.font='600 13px Barlow,system-ui,sans-serif';ctx.lineWidth=4;ctx.strokeStyle=C.cbg;ctx.strokeText(it.t,p[0][0]+8,p[0][1]-8);ctx.fillStyle=it.c;ctx.fillText(it.t,p[0][0]+8,p[0][1]-8)}}
+}
+function renderLegend(){const sh=shown().map(a=>S[a]),it=[['ac','Upper'],['st','Lower']];if(sh.some(A=>HASPAN[A.layout]))it.push(['ph','Panhard']);if(sh.some(A=>A.st.on))it.push(['dl','Drag link']);
+ $('lg').innerHTML=it.map(([c,t])=>`<span><i style="background:var(--${c})"></i>${t}</span>`).join('')+`<span class="hint">${ui.view==='3d'?'Drag to orbit':'Drag to pan'} · pinch to zoom</span>`}
+const ptrs=new Map();let pinch=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const pv=ptrs.get(e.pointerId),dx=e.clientX-pv[0],dy=e.clientY-pv[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.zoom=Math.max(.3,Math.min(8,cam.zoom*d/pinch));pinch=d}
+ else if(ui.view==='3d'){cam.az-=dx*.008;cam.el=Math.max(-.2,Math.min(1.5,cam.el+dy*.008))}else{cam.px+=dx;cam.py+=dy}draw()});
+const pup=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0};cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+cv.addEventListener('wheel',e=>{e.preventDefault();cam.zoom=Math.max(.3,Math.min(8,cam.zoom*Math.exp(-e.deltaY*.0015)));draw()},{passive:false});
+cv.addEventListener('dblclick',()=>{resetCam();draw()});
+
+/* ---------- what moving one mount an inch does ---------- */
+function sens(a){const m0=M[a],lay=m0.S.layout,k=a==='front'?S.brakeF/100:1,base=analyze(m0,0,0,null),us=o=>-m0.s*o.rs*100,rows=[];
+ const nudge=(key,i,label,name,axis)=>{const T=clone(S),ks=key.split('.'),kk=ks.pop();ks.reduce((o,k)=>o[k],T[a])[kk][i]+=1;const o=analyze(model(T,a),0,0,null);
+  rows.push({label,name,axis,das:(o.as-base.as)*k,drc:(o.rc??0)-(base.rc??0),dus:us(o)-us(base)})};
+ for(const[key,label,name]of PTS[lay])nudge(key,2,label+', up 1 in',name,'z');
+ if(HASPAN[lay])for(const[key,label,name]of PANP)nudge(key,2,label+', up 1 in',name,'z');
+ for(const[key,label,name,,sg]of PTS[lay])if(!sg)nudge(key,1,label+', 1 in wider',name,'y');
+ return{rows}}
+
+/* ---------- results ---------- */
+const f=(x,d=1,sg)=>x==null||!isFinite(x)?'—':((sg&&x>=.5*10**-d?'+':'')+(Math.abs(x)<.5*10**-d?0:x).toFixed(d)).replace('-','−');
+const fold=(id,t,body,cls='')=>`<details class="fold ${cls}" data-f="${id}"${ui.fold[id]?' open':''}><summary><h2>${t}</h2></summary>${body}</details>`;
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.f){ui.fold[d.dataset.f]=d.open;persist()}},true);
+function pinO(a){if(!pin||!pin[a].on||!cur[a])return null;if(!PM[a])PM[a]=model(pin,a);const p=ui.pose[a];return analyze(PM[a],p.h,p.d,null)}
+const kpi=(l,v,u,now,more,cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="big num">${v}${u?`<small>${u}</small>`:''}</div>${now?`<div class="s">${now}</div>`:''}${more&&more.filter(Boolean).length?`<details><summary>Higher or lower?</summary>${more.filter(Boolean).map(t=>`<p>${t}</p>`).join('')}</details>`:''}</div>`;
+const asVal=(a,o,front)=>front?o.as*S.brakeF/100:o.as;
+/* names the exact mounts that move a number the most on this setup */
+function moveTip(a,fld,up,unit,dec,min){const sn=SENS[a];if(!sn)return'';const r=sn.rows.filter(r=>Math.abs(r[fld])>=min).sort((p,q)=>Math.abs(q[fld])-Math.abs(p[fld])).slice(0,3);if(!r.length)return'';
+ return r.map(r=>{const pos=(r[fld]>0)===up;return(r.axis==='z'?(pos?'raise the ':'lower the ')+r.name:'move the '+r.name+(pos?' wider':' narrower'))+` (${f(Math.abs(r[fld]),dec)}${unit} per inch)`}).join('; or ')}
+function explainAS(v,front){if(front)return v<30?'The nose dives freely under braking. Soft and forgiving, but it uses up front travel on steep descents.':v<70?'Moderate nose dive under braking. A common, comfortable range.':v<=100?'Very little nose dive under braking. The links carry most of the braking load, so the front feels firm while you brake.':'The nose rises under braking. The front goes stiff and can hop over bumps while you are on the brakes.';
+ return v<50?'The rear squats hard on the throttle. Soft and forgiving, but it wallows on climbs and takes weight off the front.':v<80?'The rear squats a little on the throttle. Planted and predictable, a common range for trail and crawling.':v<=110?'The rear stays close to level on the throttle. It bites hard, and can start to hop on steep, grippy climbs.':'The rear lifts on the throttle and drives the tires into the ground. Expect wheel hop and a stiff, jacked-up feel on climbs.'}
+function widthsHTML(a){const A=S[a],lay=A.layout,ang=(fk,ak)=>2*Math.atan2(Math.abs(A[fk][1]-A[ak][1]),Math.abs(A[fk][0]-A[ak][0]))*R2D,w=k=>f(2*Math.abs(A[k][1]),1);
+ const rows=lay==='radius'?[['Radius arms',w('lf'),w('la'),ang('lf','la')]]:lay==='three'?[['Lower links',w('lf'),w('la'),ang('lf','la')]]:lay==='wish'?[['Wishbone',w('uf'),'one joint',ang('uf','ua')],['Lower links',w('lf'),w('la'),ang('lf','la')]]:[['Upper links',w('uf'),w('ua'),ang('uf','ua')],['Lower links',w('lf'),w('la'),ang('lf','la')]];
+ const tot=rows.reduce((s,r)=>s+r[3],0),notes=[];
+ if(lay==='three')notes.push(`The single upper link sits ${f(Math.abs(A.ua[1]),1)} in ${A.ua[1]<0?'toward the passenger side':A.ua[1]>0?'toward the driver side':'off centre (it is on the centreline)'} at the axle and ${f(Math.abs(A.uf[1]),1)} in ${A.uf[1]<0?'toward the passenger side':'toward the driver side'} at the frame. Further off centre, it twists the axle a little more under power; keep it as close to the diff as packaging allows.`);
+ if(!HASPAN[lay]){notes.push(`<span class="tag ${tot<30?'r':tot<40?'y':'g'}">${f(tot,0)}° total</span> The angle is how far each pair is splayed in the top view. With no Panhard bar that splay is the only thing holding the axle side to side. Aim for about 40° or more in total; under 30° the axle walks sideways and the joints get hammered.`);
+  notes.push('To add splay, move one pair closer together at one end and further apart at the other: for example narrower uppers at the axle with wider uppers at the frame.');
+  notes.push('Where a pair comes to a point sets the roll centre. Uppers that meet over the diff put the roll centre near the height of the upper axle mounts; lowers that meet toward the frame pull the roll axis down at that end.')}
+ else{notes.push('With a Panhard bar the links do not need any splay, so the angle here can be close to 0°. The Panhard bar sets the roll centre.');
+  notes.push(lay==='radius'?'Radius arms set wide apart on the axle fight each other harder in flex. The Bind chart shows how much the bushings have to give.':'Links set wide apart on the axle bind sooner in flex on a Panhard setup. The Bind chart shows how much the joints have to give.')}
+ notes.push(`Frame-end width is mostly about clearance: ${a==='front'?'tires at full steering lock, the engine and the exhaust':'the driveshaft, exhaust and fuel tank'}. The table above shows what 1 in wider does to your numbers.`);
+ return fold('wd','Mount widths',`<div class="card scroll"><table><tr><th>Pair</th><th>Apart at frame</th><th>Apart at axle</th><th>Splay</th></tr>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]} in</td><td>${r[2]}${r[2]==='one joint'?'':' in'}</td><td>${f(r[3],0)}°</td></tr>`).join('')}</table></div><div class="card">${notes.map(n=>`<p class="note">${n}</p>`).join('')}</div>`,'xp')}
+function renderResults(){const a=ui.ax,o=cur[a],front=a==='front';$('resH').textContent=`${AXN[a]} axle now`;
+ const openK=new Set([...document.querySelectorAll('#p-res .kpi details[open]')].map(d=>d.parentNode.querySelector('.l').textContent));
+ $('pinMsg').textContent=pin?'Comparing with the setup you pinned.':'Pin this setup, then change mounts to see what moved.';$('pinBtn').textContent=pin?'Re-pin':'Pin';$('pinClr').hidden=!pin;
+ if(!S[a].on||!o){$('warns').innerHTML=`<li>The ${a} axle is not part of this build. Switch it on in Measure to see its numbers.</li>`;for(const k of['kpis','extra','moves','lens'])$(k).innerHTML='';renderTruck();renderLive();return}
+ const A=M[a].S,s=M[a].s,lay=A.layout,W=[],asName=front?'Anti-dive':'Anti-squat',asV=asVal(a,o,front),k=front?S.brakeF/100:1,sw=SW[a];
+ if(o.bind>0.02)W.push(['bad',lay==='radius'?`The two radius arms disagree by ${f(o.bind,2)} in here. The arm bushings have to soak that up. Some of this is normal for radius arms in flex; the less the better.`:A.pan.on?`Binding: the links and Panhard bar disagree by ${f(o.bind,2)} in here. Bushings or rod ends have to absorb that, or the axle will not reach this position freely.`:`The links cannot reach this position (off by ${f(o.bind,2)} in). Reduce travel or flex, or check the mount numbers.`]);
+ const J=o.sol.J;if(J&&!A.pan.on&&Math.hypot(...J[1])<0.02)W.push(['bad','Nothing holds this axle side to side. Splay the links in the top view, or pick a layout with a Panhard bar.']);
+ if(lay==='par4'&&o.ru&&o.rl&&Math.abs(o.ru[0])<200&&Math.abs(o.rl[0])<200)W.push(['warn','These links are angled in the top view and there is a Panhard bar. The two fight each other in travel; most builds use one or the other.']);
+ if(o.shock){const q=o.shock;if(q.len>A.sh.ext+.01)W.push(['bad',`Shock is ${f(q.len-A.sh.ext,2)} in past full extension. The shock is the droop stop here; add a limit strap or a longer shock.`]);if(q.len<A.sh.ext-A.sh.stroke-.01)W.push(['bad',`Shock is ${f(A.sh.ext-A.sh.stroke-q.len,2)} in past full compression. Add a bump stop before this point.`])}
+ if(o.ds&&o.ds.op>12)W.push(['warn',`The pinion is ${f(o.ds.op,1)}° off the driveshaft here, which is a lot for most U-joints.`]);
+ if(!W.length)W.push(['ok','No binding, shock or driveshaft limits at this position.']);
+ $('warns').innerHTML=W.map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
+ const rsP=o.rs*100,rsMag=Math.abs(rsP),rsNow=rsMag<1.5?'Close to neutral. The axle barely steers as the body leans.':o.und?(front?'As the body leans in a corner the front axle steers slightly out of the turn. That calms the steering and feels stable at speed.':'As the body leans in a corner the rear axle steers slightly into the turn. That settles the truck and feels stable at speed.'):(front?'As the body leans the front axle steers further into the turn. The steering feels darty at speed.':'As the body leans the rear axle steers out of the turn. The back feels loose and twitchy at speed; it matters little when crawling.');
+ const rcR=o.rc/S.cg,rcNow=o.rc==null?'':rcR>.8?'High, close to the CG. Very little body lean, but the body gets shoved sideways over one-wheel bumps and on off-camber.':rcR>.5?'A typical height for a link suspension on tall tires. Moderate body lean.':'Low compared with the CG. Expect more body lean; the ride over one-wheel bumps is smoother.';
+ const po=pinO(a),C2=(c,p,d,u)=>po&&c!=null&&p!=null&&isFinite(c)&&isFinite(p)?`<span class="cmp">Pinned setup: ${f(p,d)}${u}. ${Math.abs(c-p)<.5*10**-d?'No change.':'Change: '+f(c-p,d,1)+u+'.'}</span>`:'';
+ const sepT=A.tireD*.25,ic=o.sl.icL,tAS=moveTip(a,'das',true,'%',0,1),tRC=moveTip(a,'drc',true,' in',1,.05),tRS=moveTip(a,'dus',true,'%',1,.1);
+ $('kpis').innerHTML=fold('geo','Geometry','<div class="grid">'+
+  `<div class="kpi hero"><div class="l">${asName}${front?` with ${S.brakeF}% front braking`:''}</div><div class="big num">${f(asV,0)}<small>%</small></div><div class="meter"><i style="width:${Math.max(0,Math.min(1,asV/150))*100}%"></i><b style="left:${100/1.5}%"></b></div><div class="mlab"><span>0</span><span>100%</span><span>150</span></div><div class="s">${explainAS(asV,front)}${C2(asV,po&&asVal(a,po,front),0,'%')}</div><details><summary>Higher or lower?</summary>${front?'<p>Higher: the links hold the nose up under braking. Past 100% the front lifts and rides harshly on the brakes.</p><p>Lower: the springs take the braking load and the nose dives more.</p>':'<p>Higher: the links push the axle down and hold the rear up under power. More bite, more chance of wheel hop.</p><p>Lower: the springs take the load and the rear squats. Softer and more forgiving.</p>'}${tAS?`<p><b>To raise it on this setup:</b> ${tAS}.</p><p><b>To lower it:</b> move the same mount the other way.</p>`:''}<p>Driver side ${f(o.sl.as*k,0)}%, passenger side ${f(o.sr.as*k,0)}%. They differ when the axle is flexed${lay==='three'?' and when the single upper link is off centre':''}.</p></details></div>`+
+  kpi('Roll centre height',f(o.rc,1),'in',rcNow+C2(o.rc,po&&po.rc,1,' in'),['Higher: less body lean, quicker side-to-side response, more sideways shove over bumps.','Lower: more body lean, more traction on side hills as the body settles, smoother ride.',tRC&&`<b>To raise it on this setup:</b> ${tRC}. Move the same mount the other way to lower it.`,`Your CG is ${f(S.cg,0)} in high. The gap between the two is what makes the body lean.`])+
+  kpi('Roll steer',f(rsMag,1),'%',`<span class="tag ${rsMag<1.5?'':o.und?'u':'o'}">${rsMag<1.5?'neutral':o.und?'understeer':'oversteer'}</span> ${rsNow}${po?`<span class="cmp">Pinned setup: ${f(Math.abs(po.rs*100),1)}% ${Math.abs(po.rs)<.015?'neutral':po.und?'understeer':'oversteer'}.</span>`:''}`,['This is how many degrees the axle steers for each 100 degrees of lean, so 5% means about half a degree at 10 degrees of lean.','Understeer is the safe direction for road and high-speed desert use. Bigger numbers make the truck feel lazy to turn.','Oversteer makes the truck wander and feel nervous as speed rises.',tRS&&`<b>For more understeer on this setup:</b> ${tRS}. Move the same mount the other way for less.`,`The roll axis slopes ${f(o.rAng,1,1)}° toward the middle of the truck.`])+
+  kpi('Instant centre',ic?f(ic[0],0):'∞','in',ic?`The point the axle pivots around in the side view: ${f(ic[0],0)} in toward the middle of the truck and ${f(ic[1],1)} in off the ground.`:'The links are parallel in the side view, so the axle moves straight up and down.',[lay==='radius'?'With radius arms the instant centre is the frame pivot of the arm. Moving that pivot is the only way to move it.':'Further away (longer): anti-squat and pinion angle change slowly through the travel. Predictable.',lay==='radius'?'':'Closer (shorter): anti-squat and pinion angle swing a lot as the suspension moves. Links that are closer to parallel in the side view push it further away.','Higher: more anti-squat or anti-dive. Lower: less.'],'xp')+
+  kpi('Pinion angle change',f(o.pinion,1,1),'°',Math.abs(o.pinion)<.05?'At ride height.':`The pinion has tipped ${f(Math.abs(o.pinion),1)}° nose ${o.pinion>0?'up':'down'} from ride height.`,['Big swings through the travel mean driveshaft vibration and U-joint bind at full droop.',lay==='radius'?'Longer radius arms swing the pinion less.':'An upper link close to the same length as the lower, and nearly parallel to it in the side view, keeps the pinion steadier. To get there, move the upper link at the frame end rearward or forward until the two lengths match, and set both ends of each link the same height apart.'])+
+  kpi('Wheelbase change',f(o.dWB,2,1),'in','How far this axle has moved forward or back. + makes the wheelbase longer.',['More than an inch or so needs checking: tire to fender clearance and driveshaft slip.','Lower links that sit level at ride height move the axle least. Raise or lower the lower link at the frame end until it matches the height at the axle end.'],'xp')+
+  kpi('Axle side shift',f(o.lat,2,1),'in','+ is toward the driver side.',[A.pan.on?'The Panhard bar swings the axle sideways as it travels. A longer bar that sits level at ride height moves it least: raise or lower the Panhard bar at the frame end until both ends are the same height.':'Triangulated links keep the axle centred in straight travel; it only shifts in flex.','Check tire to frame and shock clearance at full flex.'],'xp')+
+  kpi('Axle steer',f(o.yaw,2,1),'°','How far the axle is pointing off straight at this position.',['This is the roll steer you would feel at this much flex.'],'xp')+
+  (lay==='radius'?'':kpi('Link separation at axle',f(o.sepA,1),'in',`${Math.abs(o.sepA)<sepT*.8?'On the small side. The links work harder to stop the axle twisting.':'Healthy spacing.'} A common rule of thumb is a quarter of the tire height, ${f(sepT,0)} in here.`,['More: lower link and joint loads, less axle wrap. Get it by raising the upper link at the axle end or lowering the lower link at the axle end.','Less: easier packaging, higher loads.',`At the frame the links are ${f(o.sepF,1)} in apart.`],'xp'))+
+  kpi('Wheel travel',`${f(o.travL,1,1)} / ${f(o.travR,1,1)}`,'in','Driver / passenger, from ride height.','','xp')+'</div>');
+ let ex='';
+ if(o.st){const q=o.st,N=sw?sw.N:0,rate=sw&&sw.H[N+1].st?(sw.H[N+1].st.steer-sw.H[N-1].st.steer)/(sw.H[N+1].h-sw.H[N-1].h):null,ar=Math.abs(rate??0),mx=sw?Math.max(...sw.H.map(x=>Math.abs(x.st?x.st.steer:0))):null;
+  const sf=A.st.f,sa=A.st.a,mD=(sf[2]-sa[2])/((sf[1]-sa[1])||1e-6),aD=Math.atan(mD)*R2D,LD=Math.hypot(sf[1]-sa[1],sf[2]-sa[2]);let cmp;
+  if(A.pan.on){const pf=A.pan.f,pa=A.pan.a,mP=(pf[2]-pa[2])/((pf[1]-pa[1])||1e-6),aP=Math.atan(mP)*R2D,LP=Math.hypot(pf[1]-pa[1],pf[2]-pa[2]),dz=sa[2]+mP*(sf[1]-sa[1])-sf[2],da=Math.abs(aD-aP);
+   cmp=kpi('Drag link vs Panhard bar',f(da,1),'° apart',`Seen from the front, the drag link sits at ${f(Math.abs(aD),1)}° and the Panhard bar at ${f(Math.abs(aP),1)}°. The drag link is ${f(Math.abs(LD-LP),1)} in ${LD>LP?'longer':'shorter'}. ${da<1&&Math.abs(LD-LP)<3?'Well matched: the two swing together, so the steering stays quiet over bumps.':'The closer these two are to parallel and the same length, the less the truck steers itself over bumps.'}`,[Math.abs(dz)>.1?`<b>To make them parallel:</b> ${dz>0?'raise':'lower'} the drag link at the pitman arm end by ${f(Math.abs(dz),1)} in, or ${dz>0?'lower':'raise'} the drag link at the knuckle end by the same amount. Moving the Panhard bar at the frame end ${dz>0?'down':'up'} does the same job.`:'They are already parallel.',`To match the lengths, the drag link's pitman arm end and the Panhard bar's frame end should sit about the same distance out from the centreline, and likewise at the axle.`],'w')}
+  else{const dz=sa[2]-sf[2];cmp=kpi('Drag link angle',f(Math.abs(aD),1),'°',`Seen from the front at ride height. With no Panhard bar the axle moves almost straight up and down, so a drag link that sits level steers the least.`,[Math.abs(dz)>.1?`<b>To level it:</b> ${dz>0?'raise':'lower'} the drag link at the pitman arm end by ${f(Math.abs(dz),1)} in, or move the knuckle end the other way.`:'It is level.','A longer drag link also steers less for the same travel.'],'w')}
+  ex+=fold('st','Steering',`<div class="grid">${kpi('Bump steer here',f(Math.abs(q.steer),2),'°',(Math.abs(q.steer)<.02?'No steer from the drag link at this position.':`The drag link ${q.dL>0?'pulls':'pushes'} the knuckle ${f(Math.abs(q.dL),2)} in toward the ${q.toDriver?'driver':'passenger'} side, with the steering wheel held still.`)+C2(Math.abs(q.steer),po&&po.st?Math.abs(po.st.steer):null,2,'°'),['This is how far the tires steer on their own when the suspension moves. Less is better; you feel it as the wheel tugging over bumps.',`It assumes a ${f(A.st.arm,1)} in steering arm. A longer arm steers less for the same drag link movement.`])}${kpi('Bump steer rate',f(ar,2),'°/in',rate==null?'':`${ar<.1?'Very little. You are unlikely to feel it.':ar<.3?'Noticeable at speed on rough ground.':'A lot. The truck will dart over bumps.'} Up to ${f(mx,1)}° across the full travel.`,['Measured near ride height with the axle level.','The Charts tab shows it through the whole travel and in flex.'])}${cmp}</div>`)}
+ if(o.shock){const q=o.shock;ex+=fold('sh','Shock',`<div class="grid">${kpi('Shock length',f(q.len,2),'in',`${f(q.len-(A.sh.ext-A.sh.stroke),1)} in left before it bottoms, ${f(A.sh.ext-q.len,1)} in before it tops out.`)}${kpi('Motion ratio',f(q.mr,2),'',`The shock moves ${f(q.mr,2)} in for each inch at the tire.`,['Near 1.0: the shock sees the full wheel movement, so springs and valving work as rated. Stand the shock more upright and mount it further out toward the tire to get there.','Lower: you need a stiffer spring for the same ride, and the shock controls the wheel less.'],'xp')}</div>`)}
+ if(o.ds){const d=o.ds,r0=sw?sw.ride.ds:d;ex+=fold('ds','Driveshaft',`<div class="grid">${kpi('Length now',f(d.len,2),'in',`${f(d.len-r0.len,2,1)} in from ride height. Your slip joint has to cover the full range.`)}${kpi('Pinion to shaft',f(d.op,1),'°',`Shaft ${f(d.ang,1)}° and pinion ${f(d.pin,1)}° from level.`,['With a double-cardan (CV) shaft, aim the pinion at the transfer case: near 0° here at ride height.','With two plain U-joints, the pinion and transfer case angles should match each other instead.'])}</div>`)}
+ $('extra').innerHTML=ex;
+ const sn=SENS[a],cell=(v,d,u)=>Math.abs(v)<.5*10**-d?'<td>0</td>':`<td>${f(v,d,1)}${u}</td>`;
+ $('moves').innerHTML=(sn?fold('mv','What moving a mount does',`<p class="sub" style="margin-top:0">Each row moves one mount 1 in from where it is now, with the truck at ride height. Move it the other way for the opposite result.</p><div class="card scroll"><table><tr><th>Move this 1 in</th><th>${asName}</th><th>Roll centre</th><th>Roll steer</th></tr>${sn.rows.map(r=>`<tr><td>${r.label}</td>${cell(r.das,0,'%')}${cell(r.drc,1,' in')}${Math.abs(r.dus)<.05?'<td>0</td>':`<td>${f(Math.abs(r.dus),1)}% ${r.dus>0?'under':'over'}</td>`}</tr>`).join('')}</table></div>`,'xp'):'')+widthsHTML(a);
+ const ang=p=>{const d=sub(p.f,p.a);return Math.atan2(d[2],s*d[0])*R2D},tv=p=>{const d=sub(p.f,p.a);return Math.atan2(d[1],s*d[0])*R2D};
+ const nm=lay==='radius'?{UL:'Arm to upper mount, driver',UR:'Arm to upper mount, passenger',LL:'Arm to lower mount, driver',LR:'Arm to lower mount, passenger',PH:'Panhard bar'}:{UL:lay==='three'?'Upper':lay==='wish'?'Wishbone leg, driver':'Upper, driver',UR:lay==='wish'?'Wishbone leg, passenger':'Upper, passenger',LL:'Lower, driver',LR:'Lower, passenger',PH:'Panhard bar'};
+ $('lens').innerHTML=fold('ln','Link lengths',`<div class="card scroll"><table><tr><th>Link</th><th>Length</th><th>Side°</th><th>Top°</th></tr>${o.P.map(p=>`<tr><td>${nm[p.n]}</td><td>${f(p.L0,2)}</td><td>${f(ang(p),1)}</td><td>${p.n==='PH'?'—':f(tv(p),1)}</td></tr>`).join('')}${o.st?`<tr><td>Drag link</td><td>${f(o.st.L0,2)}</td><td>—</td><td>—</td></tr>`:''}</table></div>`,'xp');
+ renderTruck();renderLive();
+ document.querySelectorAll('#p-res .kpi details').forEach(d=>{if(openK.has(d.parentNode.querySelector('.l').textContent))d.open=true})}
+function renderTruck(){const R=cur.rear,F=cur.front;if(!(S.rear.on&&S.front.on&&R&&F&&R.rc!=null&&F.rc!=null)){$('truck').innerHTML='';return}
+ const x=S.wf/100,hAx=R.rc+(F.rc-R.rc)*x,arm=S.cg-hAx,tilt=Math.atan2(F.rc-R.rc,S.wb)*R2D;
+ $('truck').innerHTML=fold('tr','Whole truck',`<div class="grid">${kpi('Body lean lever',f(arm,1),'in',`The CG sits ${f(arm,1)} in above the line joining the two roll centres. ${arm<8?'Short: the body leans little.':arm<16?'Moderate body lean.':'Long: the body leans a lot in corners and on side hills, so it needs stiffer springs or sway bars.'}`,['Shorter: less lean for the same springs.','Raise the roll centres or lower the CG to shorten it.'])}${kpi('Roll axis tilt',f(tilt,1,1),'°',`Front roll centre ${f(F.rc,1)} in, rear ${f(R.rc,1)} in. ${Math.abs(tilt)<1?'Nearly level.':tilt<0?'Lower at the front, the usual layout: the front leans first and the truck tends toward understeer.':'Higher at the front: the rear leans first and the truck tends toward oversteer.'}`)}${kpi('Wheelbase now',f(S.wb+R.dWB+F.dWB,2),'in',`${f(R.dWB+F.dWB,2,1)} in from ride height.`)}${kpi('Twist between axles',f(Math.abs(ui.pose.front.d-ui.pose.rear.d),1),'in','Difference in flex, front to rear.')}</div>`,'xp')}
+function renderLive(){const a=S[ui.ax].on?ui.ax:onAx()[0],o=cur[a],front=a==='front';if(!o)return;const bs=o.st&&o.bind<=0.02;
+ $('live').innerHTML=`<div><span>${front?'F anti-dive':'R anti-squat'}</span><b class="a">${f(asVal(a,o,front),0)}%</b></div><div><span>Roll centre</span><b>${f(o.rc,1)}″</b></div><div><span>${bs?'Bump steer':'Pinion'}</span><b>${bs?f(Math.abs(o.st.steer),2)+'°':f(o.pinion,1,1)+'°'}</b></div><div><span>${o.bind>0.02?'Bind':'Roll steer'}</span><b${o.bind>0.02?' style="color:#ff6262"':''}>${o.bind>0.02?f(o.bind,2)+'″':f(Math.abs(o.rs*100),0)+'% '+(Math.abs(o.rs)<.015?'':o.und?'under':'over')}</b></div>`}
+
+/* ---------- link picker ---------- */
+const USES=[[2,'Trail','Light trail and street. Peak traction force of 2 times the truck weight.'],[4,'Hard wheeling','Rock crawling with hard throttle and bouncing. 4 times the truck weight.'],[6,'Jumps, racing','Landing jumps, racing, big horsepower. 6 times the truck weight, the original spreadsheet\'s default.']];
+const STOCK=[['1.50 × .250 wall DOM steel',1.5,.25,DOM],['1.75 × .250 wall DOM steel',1.75,.25,DOM],['2.00 × .250 wall DOM steel',2,.25,DOM],['2.00 × .375 wall DOM steel',2,.375,DOM],['2.25 × .375 wall DOM steel',2.25,.375,DOM],
+ ['1.50 × .250 wall 4130 chromoly',1.5,.25,'Steel 4130 normalized'],['1.75 × .250 wall 4130 chromoly',1.75,.25,'Steel 4130 normalized'],['2.00 × .250 wall 4130 chromoly',2,.25,'Steel 4130 normalized'],
+ ['2.00 solid 7075 aluminum',2,1,'Alum 7075-T6'],['2.25 solid 7075 aluminum',2.25,1.125,'Alum 7075-T6'],['2.50 solid 7075 aluminum',2.5,1.25,'Alum 7075-T6']];
+function judge(x,lower){const modes=[[x.fsY,x.F<0?'it would crush':'it would stretch'],[x.fsB,'it would bow and fold when pushed'],...(lower?[[x.fsBend,'it would bend when the truck lands on it']]:[]),...(isFinite(x.fsTq)?[[x.fsTq,'it would bend from the axle trying to twist under power']]:[])];
+ const[fs,why]=modes.reduce((a,b)=>b[0]<a[0]?b:a);return{fs,why,lvl:fs>=1.5?'g':fs>=1?'y':'r',word:fs>=1.5?'Strong enough':fs>=1?'Marginal':'Too weak'}}
+function renderStr(){const a=ui.ax;$('strH').textContent=`Pick the ${a} link tube`;
+ $('useSeg').innerHTML=USES.map(u=>`<button type="button" data-use="${u[0]}" aria-pressed="${S.acc===u[0]}">${u[1]}</button>`).join('');
+ const u=USES.find(u=>u[0]===S.acc);$('useNote').textContent=u?u[2]:`Custom load: ${S.acc} times the truck weight.`;
+ if(!S[a].on||!SW[a]){$('strOut').innerHTML=`<div class="card">The ${a} axle is not part of this build.</div>`;return}
+ const o=SW[a].ride,A=M[a].S,lay=A.layout,L=n=>o.P.find(p=>p.n===n).L0,half=S.mass*S.acc/2,lb=v=>Math.round(Math.abs(v)).toLocaleString('en-US');
+ const blk=(key,title,n,F,lower,Mb,extra)=>{const Lk=L(n),t=A[key],me=tubeCheck(t,Lk,F,S.mass,Mb),mj=judge(me,lower);
+  const rows=STOCK.map(([name,od,wall,mat])=>{const x=tubeCheck({od,wall,mat,rod:t.rod},Lk,F,S.mass,Mb);return{name,od,wall,mat,x,j:judge(x,lower)}});
+  const best=rows.filter(r=>r.j.lvl==='g').sort((p,q)=>p.x.wt-q.x.wt)[0];
+  const isSel=r=>Math.abs(r.od-t.od)<1e-6&&Math.abs(r.wall-t.wall)<1e-6&&r.mat===t.mat,sel=rows.find(isSel);
+  const sf=(l,v)=>`<div class="sf"><span>${l}</span><span class="sbar"><i style="width:${Math.min(1,v/3)*100}%;background:${v<1?C.bad:v<1.5?C.warn:C.ok}"></i></span><span class="v">${f(v,2)}×</span></div>`;
+  return`<div class="sec"><h3>${title}</h3><p class="sub">${f(Lk,1)} in long, carrying up to ${lb(F)} lb of ${F<0?'push':'pull'}${Mb?' plus the twist from the axle':''}.</p>${extra?`<p class="note" style="margin-bottom:8px">${extra}</p>`:''}
+  <p class="verdict"><span class="tag ${mj.lvl}">${mj.word}</span> ${sel?sel.name:`${t.od} × ${t.wall} custom tube`}</p>
+  <p class="note">${mj.lvl==='g'?`It takes ${f(mj.fs,1)} times this load before ${mj.why}.`:mj.lvl==='y'?`It only takes ${f(mj.fs,1)} times this load before ${mj.why}. Little margin for a bad day.`:`At this load ${mj.why}. Pick a bigger tube.`} ${f(me.wt,1)} lb each.</p>
+  ${rows.map((r,i)=>`<button class="opt" type="button" data-pick="${key}:${i}" aria-pressed="${isSel(r)}"><b>${r.name}</b><span class="tag ${r.j.lvl}">${r.j.word}</span><span class="why">${f(r.x.wt,1)} lb each${r===best?' · lightest one that passes':''}${r.j.lvl==='g'?'':` · ${r.j.why.slice(3)}`}</span></button>`).join('')}
+  <div class="sf" style="margin-top:14px"><span>Rod end or joint, rated ${lb(t.rod)} lb</span><span class="sbar"><i style="width:${Math.min(1,me.fsR/3)*100}%;background:${me.fsR<1?C.bad:me.fsR<1.5?C.warn:C.ok}"></i></span><span class="v">${f(me.fsR,2)}×</span></div>
+  <details class="adv xp"><summary>Custom size and the numbers</summary><div class="fl">${num('@.'+key+'.od','Tube outside diameter','in')}${num('@.'+key+'.wall','Wall thickness','in')}<label class="f w"><span>Material</span><select id="${idOf('@.'+key+'.mat')}" data-p="@.${key}.mat">${Object.keys(MATS).map(k=>`<option>${k}</option>`).join('')}</select></label>${num('@.'+key+'.rod','Rod end rating','lb')}</div>
+  <p class="note" style="margin:12px 0 4px">How many times the load each part survives. Under 1× it fails; 1.5× or more is a sensible margin.</p>${sf(F<0?'Crushing':'Stretching',me.fsY)}${sf('Bowing and folding (buckling)',me.fsB)}${sf(lower?'Bending with half the truck on it':'Bending (rarely matters for an upper)',me.fsBend)}${Mb?sf('Bending from axle twist under power',me.fsTq):''}${sf('Rod end',me.fsR)}</details></div>`};
+ const open=[...document.querySelectorAll('#strOut details')].map(d=>d.open),ae=document.activeElement;
+ if(ae&&/INPUT|SELECT/.test(ae.tagName)&&$('strOut').contains(ae))return;
+ $('strOut').innerHTML=lay==='radius'?blk('tl','Radius arms','LL',-half,true,0,'This checks each arm as a plain link: push, pull and landing on a rock. It does not check the arm or its axle brackets for the twisting load the axle puts into them under power and braking; that depends on how the arm is braced.'):
+  blk('tl','Lower links','LL',o.Fl,true)+blk('tu',lay==='three'?'Upper link':lay==='wish'?'Wishbone legs':'Upper links','UL',o.Fu,false,0,lay==='three'?'There is only one upper link, so it carries the load two would share on a 4-link.':'');
+ document.querySelectorAll('#strOut details').forEach((d,i)=>d.open=!!open[i]);
+ document.querySelectorAll('#strOut [data-p]').forEach(e=>e.value=getP(e.dataset.p))}
+$('useSeg').addEventListener('click',e=>{const b=e.target.closest('[data-use]');if(!b)return;touch();S.acc=+b.dataset.use;rebuild()});
+$('strOut').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const[k,i]=b.dataset.pick.split(':'),r=STOCK[+i];touch();Object.assign(S[ui.ax][k],{od:r[1],wall:r[2],mat:r[3]});rebuild()});
+$('strOut').addEventListener('focusout',()=>setTimeout(renderStr,0));
+
+/* ---------- charts ---------- */
+function chart(el,title,unit,xs,ys,xc,yc,lims){const W=el.clientWidth||300,H=150,pl=40,pr=10,pt=10,pb=24;
+ const vals=ys.filter(v=>v!=null&&isFinite(v)).concat((lims||[]).map(l=>l[0]));let y0=Math.min(...vals),y1=Math.max(...vals);
+ if(!vals.length){y0=0;y1=1}if(y1-y0<1e-6){y0-=1;y1+=1}const padY=(y1-y0)*.08;y0-=padY;y1+=padY;const x0=xs[0],x1=xs[xs.length-1];
+ const X=x=>pl+(x-x0)/(x1-x0||1)*(W-pl-pr),Y=y=>pt+(1-(y-y0)/(y1-y0))*(H-pt-pb);
+ let dec=0;const tick=(a,b,n)=>{const st=10**Math.floor(Math.log10((b-a)/n)),m=[1,2,5,10].find(k=>(b-a)/(st*k)<=n)*st,o=[];dec=Math.max(0,-Math.floor(Math.log10(m)+1e-9));for(let v=Math.ceil(a/m)*m;v<=b+1e-9;v+=m)o.push(+v.toFixed(6));return o};
+ let d='',pen=false;xs.forEach((x,i)=>{const y=ys[i];if(y==null||!isFinite(y)){pen=false;return}d+=(pen?'L':'M')+X(x).toFixed(1)+' '+Y(y).toFixed(1);pen=true});
+ const yv=tick(y0,y1,4),yd=dec,yt=yv.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--ln)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" style="fill:var(--mut)">${f(v,yd)}</text>`).join('');
+ const xt=tick(x0,x1,5).map(v=>`<text x="${X(v)}" y="${H-6}" text-anchor="middle" font-size="12" style="fill:var(--mut)">${f(v,0)}</text>`).join('');
+ const lmk=(lims||[]).map(([v,t])=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--bad)" stroke-dasharray="4 4"/><text x="${W-pr-2}" y="${Y(v)-4}" text-anchor="end" font-size="12" style="fill:var(--bad)">${t}</text>`).join('');
+ const mk=yc!=null&&isFinite(yc)?`<line x1="${X(xc)}" x2="${X(xc)}" y1="${pt}" y2="${H-pb}" style="stroke:var(--mut)" stroke-dasharray="2 3"/><circle cx="${X(xc)}" cy="${Y(yc)}" r="5" style="fill:var(--ac);stroke:var(--pn)" stroke-width="2"/>`:'';
+ el.innerHTML=`<h4>${title} <span>${unit}</span></h4><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${title}">${yt}${xt}${lmk}<path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="2.2"/>${mk}</svg>`}
+function renderCharts(){const a=ui.ax,sw=SW[a],o=cur[a],host=$('charts');$('chH').textContent=`${AXN[a]} axle through the travel`;if(!sw||!o||!S[a].on){host.innerHTML='';return}
+ const A=M[a].S,front=a==='front',h=sw.H.map(q=>q.h),fx=sw.F.map(q=>q.d),asF=q=>asVal(a,q,front),flat=Math.abs(o.d)<.05,level=Math.abs(o.h)<.05;
+ const defs=[[`${front?'Anti-dive':'Anti-squat'} vs travel`,'%',h,sw.H.map(asF),o.h,flat?asF(o):null,[[100,'100%']]],
+ ['Roll centre height vs travel','in',h,sw.H.map(q=>q.rc),o.h,flat?o.rc:null],
+ ['Pinion angle vs travel','° nose up',h,sw.H.map(q=>q.pinion),o.h,flat?o.pinion:null],
+ ['Wheelbase change vs travel','in',h,sw.H.map(q=>q.dWB),o.h,flat?o.dWB:null]];
+ if(A.layout!=='radius')defs.splice(2,0,['Instant centre distance vs travel','in',h,sw.H.map(q=>q.sl.icL?q.sl.icL[0]:null),o.h,flat&&o.sl.icL?o.sl.icL[0]:null]);
+ if(A.pan.on)defs.push(['Axle side shift vs travel','in',h,sw.H.map(q=>q.lat),o.h,flat?o.lat:null]);
+ if(A.st.on&&sw.ride.st)defs.push(['Bump steer vs travel','°',h,sw.H.map(q=>q.st.steer),o.h,flat&&o.st?o.st.steer:null],['Drag link steer vs flex','°',fx,sw.F.map(q=>q.st.steer),o.d,level&&o.st?o.st.steer:null]);
+ if(A.sh.on&&sw.ride.shock)defs.push(['Shock length vs travel','in',h,sw.H.map(q=>q.shock.len),o.h,flat&&o.shock?o.shock.len:null,[[A.sh.ext,'topped out'],[A.sh.ext-A.sh.stroke,'bottomed']]]);
+ if(A.ds.on&&sw.ride.ds)defs.push(['Driveshaft length change vs travel','in',h,sw.H.map(q=>q.ds.len-sw.ride.ds.len),o.h,flat&&o.ds?o.ds.len-sw.ride.ds.len:null]);
+ defs.push(['Axle steer vs flex','°',fx,sw.F.map(q=>q.yaw),o.d,level?o.yaw:null],['Axle side shift vs flex','in',fx,sw.F.map(q=>q.lat),o.d,level?o.lat:null]);
+ if(sw.F.some(q=>q.bind>0.005)||sw.H.some(q=>q.bind>0.005))defs.push(['Bind vs flex','in',fx,sw.F.map(q=>q.bind),o.d,level?o.bind:null],['Bind vs travel','in',h,sw.H.map(q=>q.bind),o.h,flat?o.bind:null]);
+ if(ui.mode!=='expert')for(let i=defs.length-1;i>=0;i--)if(!/^(Anti|Pinion|Bump steer|Shock|Bind vs flex)/.test(defs[i][0]))defs.splice(i,1);
+ while(host.children.length<defs.length){const d=document.createElement('div');d.className='ch';host.appendChild(d)}while(host.children.length>defs.length)host.lastChild.remove();
+ defs.forEach((c,i)=>chart(host.children[i],...c))}
+const roCh=new ResizeObserver(()=>renderCharts());roCh.observe($('charts'));
+
+/* ---------- pose ---------- */
+const hS=$('hS'),dS=$('dS');
+const src=()=>ui.mv==='both'?(S.front.on?'front':'rear'):ui.mv;
+function normUI(){const on=onAx();if(!['rear','front'].includes(ui.ax))ui.ax=on[0];if(ui.mv!=='both'&&!S[ui.mv].on)ui.mv=on.length>1?'both':on[0];if(on.length<2&&ui.mv==='both')ui.mv=on[0];
+ for(const a of['rear','front']){const p=ui.pose[a]||(ui.pose[a]={h:0,d:0});p.h=Math.max(-S.droop,Math.min(S.bump,p.h||0));p.d=Math.max(-S.flex,Math.min(S.flex,p.d||0))}}
+function syncUI(){const on=onAx(),two=on.length>1,p=ui.pose[src()];
+ hS.min=-S.droop;hS.max=S.bump;dS.min=-S.flex;dS.max=S.flex;hS.value=p.h;dS.value=p.d;
+ $('hO').textContent=p.h>.05?`${f(p.h,1)}″ bump`:p.h<-.05?`${f(-p.h,1)}″ droop`:'ride';
+ $('dO').textContent=Math.abs(p.d)<.05?'level':`${f(Math.abs(p.d),1)}″ ${p.d>0?'drv up':'pass up'}`;
+ $('mvSeg').hidden=!two;$('opp').hidden=!(two&&ui.mv==='both');$('opp').classList.toggle('on',ui.opp);$('opp').setAttribute('aria-pressed',ui.opp);
+ document.querySelectorAll('#mvSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===ui.mv));
+ document.querySelectorAll('#showSeg button').forEach(b=>{b.setAttribute('aria-pressed',two?b.dataset.s===ui.show:b.dataset.s===on[0]);b.disabled=b.dataset.s==='both'?!two:!S[b.dataset.s].on});
+ document.querySelectorAll('#axSeg button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.ax===ui.ax);b.textContent=`${AXN[b.dataset.ax]} axle${S[b.dataset.ax].on?'':' (off)'}`});
+ document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===ui.view));
+ $('tgCon').classList.toggle('on',ui.con);$('tgCon').setAttribute('aria-pressed',ui.con);renderLegend();shockZones()}
+function shockZones(){const axs=(ui.mv==='both'?onAx():[ui.mv]).filter(a=>S[a].on&&S[a].sh.on&&SW[a]&&SW[a].ride.shock);let lo=-S.droop,hi=S.bump;
+ for(const a of axs){const A=S[a].sh;for(const q of SW[a].H){if(q.h<0&&q.shock.len>A.ext+.01)lo=Math.max(lo,q.h);if(q.h>0&&q.shock.len<A.ext-A.stroke-.01)hi=Math.min(hi,q.h)}}
+ const sp=S.bump+S.droop||1;$('zL').style.width=`calc((100% - 30px)*${((lo+S.droop)/sp).toFixed(4)})`;$('zR').style.width=`calc((100% - 30px)*${((S.bump-hi)/sp).toFixed(4)})`;
+ $('slT').title=lo>-S.droop||hi<S.bump?'Red: past what the shock allows':''}
+function dockUI(){const dk=$('dock');dk.classList.toggle('open',!!ui.dockOpen);dk.classList.toggle('geo',ui.tab==='geo');$('dkBtn').textContent=ui.dockOpen?'Less':'More';$('dkBtn').setAttribute('aria-expanded',!!ui.dockOpen);
+ document.body.classList.toggle('basic',ui.mode!=='expert');$('modeBtn').textContent=ui.mode==='expert'?'Expert':'Basic'}
+$('dkBtn').addEventListener('click',()=>{ui.dockOpen=!ui.dockOpen;dockUI();persist()});
+$('modeBtn').addEventListener('click',()=>{ui.mode=ui.mode==='expert'?'basic':'expert';dockUI();renderCharts();persist()});
+$('pinBtn').addEventListener('click',()=>{pin=clone(S);PM={};persist();renderResults()});$('pinClr').addEventListener('click',()=>{pin=null;PM={};persist();renderResults()});
+new ResizeObserver(()=>{const dk=$('dock');document.body.style.paddingBottom=(dk.offsetHeight||0)+'px'}).observe($('dock'));
+function applyPose(h,d){if(ui.mv==='both'){ui.pose.front={h,d};ui.pose.rear={h,d:ui.opp?-d:d}}else ui.pose[ui.mv]={h,d}}
+let chartT=0;
+function pose(full){for(const a of onAx()){const p=ui.pose[a];cur[a]=analyze(M[a],p.h,p.d,last[a]?last[a].sol:null);last[a]=cur[a]}
+ syncUI();renderResults();draw();const now=performance.now();if(full||now-chartT>120){chartT=now;renderCharts()}}
+let rbT=0;
+function rebuild(){normUI();M={};last={};for(const a of['rear','front'])if(S[a].on)M[a]=model(S,a);else{delete cur[a];delete SW[a];delete SENS[a]}
+ $('nm').textContent=S.name||'Setup';pose(true);refit();draw();fillLens();renderChecks();drawGuide();
+ clearTimeout(rbT);rbT=setTimeout(()=>{for(const a of onAx()){SW[a]=sweep(M[a]);SENS[a]=sens(a)}renderResults();renderCharts();renderStr();shockZones();persist()},60)}
+hS.addEventListener('input',()=>{applyPose(+hS.value,+dS.value);pose()});dS.addEventListener('input',()=>{applyPose(+hS.value,+dS.value);pose()});
+hS.addEventListener('change',()=>{pose(true);persist()});dS.addEventListener('change',()=>{pose(true);persist()});
+let raf=0,t0=0;
+function stop(){cancelAnimationFrame(raf);raf=0;$('play').textContent='Cycle';$('play').classList.remove('on')}
+$('ride').addEventListener('click',()=>{stop();ui.pose={rear:{h:0,d:0},front:{h:0,d:0}};pose(true);persist()});
+$('play').addEventListener('click',()=>{if(raf)return stop();$('play').textContent='Stop';$('play').classList.add('on');t0=performance.now();
+ const step=t=>{const w=(t-t0)/1000*Math.PI*2/4.5,ph=Math.floor(w/(2*Math.PI))%2;
+  if(ph===0)applyPose(Math.sin(w)>0?S.bump*Math.sin(w):S.droop*Math.sin(w),0);else applyPose(0,S.flex*Math.sin(w));
+  pose();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)});
+$('mvSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;ui.mv=b.dataset.m;normUI();syncUI();persist()});
+$('opp').addEventListener('click',()=>{ui.opp=!ui.opp;const p=ui.pose.front;applyPose(p.h,p.d);pose(true);persist()});
+
+/* ---------- tabs / views ---------- */
+function setTab(t){ui.tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));dockUI();if(t==='ch')renderCharts();persist()}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
+const reframe=()=>{cam.zoom=1;cam.px=0;cam.py=0;syncUI();refit();draw();persist()};
+/* the numbers follow the drawing (Front or Rear), but the drawing does not follow the numbers */
+function setAx(a){if(ui.ax===a)return;ui.ax=a;gFocus=null;buildGeo();fillLens();renderChecks();drawGuide();syncUI();renderResults();renderCharts();renderStr()}
+$('views').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;ui.view=b.dataset.v;reframe()});
+$('showSeg').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;ui.show=b.dataset.s;if(ui.show!=='both')setAx(ui.show);reframe()});
+$('axSeg').addEventListener('click',e=>{const b=e.target.closest('[data-ax]');if(!b)return;setAx(b.dataset.ax);if(ui.view==='end'){refit();draw()}persist()});
+$('tgCon').addEventListener('click',()=>{ui.con=!ui.con;reframe()});
+$('tgFit').addEventListener('click',()=>{resetCam();draw()});
+const roCv=new ResizeObserver(()=>{refit();draw()});roCv.observe(cv);
+
+/* ---------- setups ---------- */
+const dlg=$('dlg');
+function renderSetups(){$('setName').value=S.name||'';
+ $('savedList').innerHTML=saved.length?saved.map((x,i)=>`<div class="row"><button class="btn grow" data-load="${i}" type="button" style="text-align:left"></button><button class="btn" data-del="${i}" type="button">Delete</button></div>`).join(''):'<p class="note">Nothing saved yet.</p>';
+ $('savedList').querySelectorAll('[data-load]').forEach(b=>b.textContent=saved[+b.dataset.load].name||'Untitled');
+ $('presetList').innerHTML=PRESETS.map((p,i)=>`<div class="row"><button class="btn grow" data-pre="${i}" type="button" style="text-align:left">${p.name}</button></div>`).join('');
+ $('io').value=JSON.stringify(S);$('ioMsg').textContent='';
+ $('shareNote').textContent=shareBase()?'Share sends a link. Whoever opens it gets the calculator with this setup loaded, no account needed.':'Share sends the setup as text. The other person pastes it into this box and taps Load pasted.'}
+const loadState=o=>{hist.push(JSON.stringify(S));$('undo').disabled=false;S=fix(o);lastJSON=JSON.stringify(S);ui.pose={rear:{h:0,d:0},front:{h:0,d:0}};normUI();gFocus=null;buildGeo();rebuild();resetCam();draw()};
+const openDlg=()=>{renderSetups();dlg.showModal()};$('setups').addEventListener('click',openDlg);$('nm').addEventListener('click',openDlg);$('dlgX').addEventListener('click',()=>dlg.close());
+$('saveSet').addEventListener('click',()=>{const n=$('setName').value.trim()||'Untitled';S.name=n;const i=saved.findIndex(x=>x.name===n);if(i>=0)saved[i]=clone(S);else saved.push(clone(S));persist();$('nm').textContent=n;renderSetups();$('saveMsg').textContent=`Saved “${n}” on this device.`});
+$('savedList').addEventListener('click',e=>{const l=e.target.closest('[data-load]'),d=e.target.closest('[data-del]');if(l){loadState(saved[+l.dataset.load]);dlg.close()}if(d){saved.splice(+d.dataset.del,1);persist();renderSetups()}});
+$('presetList').addEventListener('click',e=>{const b=e.target.closest('[data-pre]');if(b){loadState(PRESETS[+b.dataset.pre]);dlg.close()}});
+$('copyIo').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('io').value);$('ioMsg').textContent='Copied.'}catch(e){$('io').select();$('ioMsg').textContent='Select all and copy.'}});
+/* Share by link: the setup rides in the part of the address after #, which is never sent to the web server. */
+const PUBLIC_URL='https://erikweg3494.github.io/4-link-calculator/';
+const HERE=/^https?:$/.test(location.protocol)&&!/claude|anthropic/.test(location.hostname)?location.origin+location.pathname:'';
+const b64e=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const b64d=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pipe=async(u,ts)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(ts)).arrayBuffer());
+async function packSetup(){const o=clone(S);for(const k of['rear','front'])if(o[k])delete o[k].bank;const u=new TextEncoder().encode(JSON.stringify(o));
+ try{return'z'+b64e(await pipe(u,new CompressionStream('deflate-raw')))}catch(e){return'j'+b64e(u)}}
+async function unpackSetup(h){const u=b64d(h.slice(1));return JSON.parse(new TextDecoder().decode(h[0]==='z'?await pipe(u,new DecompressionStream('deflate-raw')):u))}
+const shareBase=()=>PUBLIC_URL||HERE;
+async function loadFromLink(){const m=location.hash.match(/^#s=([zj][\w-]+)$/);if(!m)return;
+ try{const o=await unpackSetup(m[1]);if(!o||typeof o!=='object'||!(o.rear||o.uf))throw 0;loadState(o);$('nm').textContent=S.name||'Setup';persist();
+  try{history.replaceState(null,'',location.pathname)}catch(e){}}catch(e){}}
+addEventListener('hashchange',loadFromLink);
+$('shareIo').addEventListener('click',async()=>{const base=shareBase(),msg=$('ioMsg');let t,url;
+ if(base){url=base+'#s='+await packSetup();t='4-link setup: '+(S.name||'Untitled')+'\n'+url}
+ else t='4-link calculator setup: '+(S.name||'')+'\nOpen Setups, paste all of this into the box at the bottom and tap Load pasted.\n\n'+$('io').value;
+ try{if(!navigator.share)throw 0;await navigator.share(url?{title:'4-link setup: '+(S.name||'Untitled'),url}:{title:'4-link setup',text:t});msg.textContent=''}
+ catch(e){if(e&&e.name==='AbortError')return;try{await navigator.clipboard.writeText(url||t);msg.textContent=url?'Link copied. Paste it into a text or email.':'Copied. Paste it into a text or email.'}catch(_){$('io').value=url||t;$('io').select();msg.textContent='Select all and copy.'}}});
+$('loadIo').addEventListener('click',()=>{try{const v=$('io').value,o=JSON.parse(v.slice(v.indexOf('{'),v.lastIndexOf('}')+1));if(!o||typeof o!=='object'||!(o.rear||o.uf))throw 0;loadState(o);dlg.close()}catch(e){$('ioMsg').textContent='That text is not a setup.'}});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;clearTimeout(pushT);S=fix(JSON.parse(hist.pop()));lastJSON=JSON.stringify(S);$('undo').disabled=!hist.length;normUI();buildGeo();rebuild()});
+
+/* ---------- theme / boot ---------- */
+const reth=()=>{readCols();draw();renderResults();renderStr()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',reth);
+const moTheme=new MutationObserver(reth);moTheme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+function boot(d){if(d&&d.S){S=fix(d.S);Object.assign(ui,d.ui||{})}
+ readCols();normUI();buildGeo();setTab(ui.tab);rebuild();resetCam();draw();loadFromLink()}
+if(window.claude?.hot?.ready)window.claude.hot.ready(d=>boot(d));else boot(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
