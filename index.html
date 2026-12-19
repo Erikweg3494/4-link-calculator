@@ -398,8 +398,14 @@ function analyze(m,h,d,from){
  const P=m.links.map(l=>({n:l.n,f:l.f,a:T(l.a),L0:l.L0}));const by=n=>P.find(p=>p.n===n);
  const UL=by('UL'),UR=by('UR')||UL,LL=by('LL'),LR=by('LR');
  const wL=T([0,S.track/2,S.rr]),wR=T([0,-S.track/2,S.rr]),C=T(m.C0);
+ /* Anti-squat / anti-dive come from the real 3D path of each tyre contact point as the axle moves up and down
+    at this flex angle. The flat side-view instant centre (still drawn) gives the same answer with the axle level,
+    but it breaks down once the axle is tilted, most of all with a single upper link. */
+ const eH=.02,Tp=xf(m,lm(m,h+eH,phi,sol.q).q,h+eH,phi),Tn=xf(m,lm(m,h-eH,phi,sol.q).q,h-eH,phi),t0=[sol.q[0],sol.q[1],h];
  const side=(U,Lo,w)=>{const gz=w[2]-S.rr,cx=w[0],ic=icXZ(U.f,U.a,Lo.f,Lo.a,m.far);let tan;
-  if(ic)tan=(ic[1]-gz)/((ic[0]-cx)*s);else{const dl=sub(Lo.f,Lo.a);tan=dl[2]/(dl[0]*s)}
+  const v=sub(sub([w[0],w[1],gz],m.C0),t0),lc=add(m.C0,[0,1,2].map(j=>R[0][j]*v[0]+R[1][j]*v[1]+R[2][j]*v[2])),pa=Tp(lc),pb=Tn(lc),vz=pa[2]-pb[2];
+  if(Math.abs(vz)>1e-7)tan=-(pa[0]-pb[0])/vz/s;
+  else if(ic)tan=(ic[1]-gz)/((ic[0]-cx)*s);else{const dl=sub(Lo.f,Lo.a);tan=dl[2]/(dl[0]*s)}
   return{ic,icL:ic?[s*(ic[0]-cx),ic[1]-gz]:null,as:tan*S.wb/(m.hAS-gz)*100,gz,cx,tan}};
  const sl=side(UL,LL,wL),sr=side(UR,LR,wR);
  const gz=(sl.gz+sr.gz)/2,as=(sl.as+sr.as)/2;
@@ -713,7 +719,7 @@ function sens(a){const m0=M[a],lay=m0.S.layout,k=a==='front'?S.brakeF/100:1,base
 /* ---------- results ---------- */
 const f=(x,d=1,sg)=>x==null||!isFinite(x)?'—':((sg&&x>=.5*10**-d?'+':'')+(Math.abs(x)<.5*10**-d?0:x).toFixed(d)).replace('-','−');
 const fold=(id,t,body,cls='')=>`<details class="fold ${cls}" data-f="${id}"${ui.fold[id]?' open':''}><summary><h2>${t}</h2></summary>${body}</details>`;
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.f){ui.fold[d.dataset.f]=d.open;persist()}},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.f&&ui.fold[d.dataset.f]!==d.open){ui.fold[d.dataset.f]=d.open;persist()}},true);
 function pinO(a){if(!pin||!pin[a].on||!cur[a])return null;if(!PM[a])PM[a]=model(pin,a);const p=ui.pose[a];return analyze(PM[a],p.h,p.d,null)}
 const kpi=(l,v,u,now,more,cls='')=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="big num">${v}${u?`<small>${u}</small>`:''}</div>${now?`<div class="s">${now}</div>`:''}${more&&more.filter(Boolean).length?`<details><summary>Higher or lower?</summary>${more.filter(Boolean).map(t=>`<p>${t}</p>`).join('')}</details>`:''}</div>`;
 const asVal=(a,o,front)=>front?o.as*S.brakeF/100:o.as;
@@ -888,6 +894,7 @@ $('ride').addEventListener('click',()=>{stop();ui.pose={rear:{h:0,d:0},front:{h:
 $('play').addEventListener('click',()=>{if(raf)return stop();$('play').textContent='Stop';$('play').classList.add('on');t0=performance.now();
  const step=t=>{const w=(t-t0)/1000*Math.PI*2/4.5,ph=Math.floor(w/(2*Math.PI))%2;
   if(ph===0)applyPose(Math.sin(w)>0?S.bump*Math.sin(w):S.droop*Math.sin(w),0);else applyPose(0,S.flex*Math.sin(w));
+  const lb=ph===0?'Stop · travel':'Stop · flex';if($('play').textContent!==lb)$('play').textContent=lb;
   pose();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)});
 $('mvSeg').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;ui.mv=b.dataset.m;normUI();syncUI();persist()});
 $('opp').addEventListener('click',()=>{ui.opp=!ui.opp;const p=ui.pose.front;applyPose(p.h,p.d);pose(true);persist()});
