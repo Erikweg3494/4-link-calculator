@@ -679,9 +679,10 @@ function draw(){const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clien
   if(ui.con){const fx=s*A.wb,dl=[6,5],U=o.P.find(p=>p.n==='UL'),Lo=o.P.find(p=>p.n==='LL');
    const ex=(p,q,toX)=>{const d=sub(q,p);return Math.abs(d[0])<1e-9?q:add(p,mul(d,(toX-p[0])/d[0]))};
    if(v==='side'||v==='3d'){const y=v==='3d'?A.track/2+A.tireW:0,yz=p=>[p[0],y,p[2]],sl=o.sl,cp=[sl.cx,y,sl.gz];
-    if(sl.ic){const ic=[sl.ic[0],y,sl.ic[1]];line(yz(U.a),ic,1,alpha(C.ac,.8),dl,top);line(yz(Lo.a),ic,1,alpha(C.st,.8),dl,top);
-     line(cp,ex(cp,ic,fx),1.4,C.ink,null,top);dotp(ic,5,C.ac,top);text(ic,'IC',C.ink)}
-    else{const d=sub(Lo.f,Lo.a);line(cp,add(cp,mul(d,(fx-cp[0])/d[0])),1.4,C.ink,null,top)}
+    /* The solid line uses the real 3D slope. The side-view instant centre is only drawn with the axle level,
+       because it means nothing once the axle is tilted. */
+    if(sl.ic&&Math.abs(o.d)<.5){const ic=[sl.ic[0],y,sl.ic[1]];line(yz(U.a),ic,1,alpha(C.ac,.8),dl,top);line(yz(Lo.a),ic,1,alpha(C.st,.8),dl,top);dotp(ic,5,C.ac,top);text(ic,'IC',C.ink)}
+    line(cp,[fx,y,sl.gz+sl.tan*s*(fx-sl.cx)],1.4,C.ink,null,top);
     if(v==='side'){line(cp,[fx,y,m.hAS],1,alpha(C.mut,.9),[2,4],top);text([fx*.5,y,m.hAS*.5+2],'100%',C.mut);
      if(!sh.includes(OTHER[a]))poly(Array.from({length:32},(_,i)=>{const t=i/32*2*Math.PI;return[fx+r*Math.cos(t),y,sl.gz+A.rr+r*Math.sin(t)]}),alpha(C.mut,.12),alpha(C.mut,.5),top)}}
    if(o.ax&&v!=='side'){const[p,d]=o.ax,t0=(-s*22-p[0])/d[0],t1=(s*A.wb*.6-p[0])/d[0];if(isFinite(t0)&&isFinite(t1))line(add(p,mul(d,t0)),add(p,mul(d,t1)),1.2,alpha(C.ink,.75),[8,5],top)}
@@ -780,7 +781,7 @@ function renderResults(){const a=ui.ax,o=cur[a],front=a==='front';$('resH').text
  $('moves').innerHTML=(sn?fold('mv','What moving a mount does',`<p class="sub" style="margin-top:0">Each row moves one mount 1 in from where it is now, with the truck at ride height. Move it the other way for the opposite result.</p><div class="card scroll"><table><tr><th>Move this 1 in</th><th>${asName}</th><th>Roll centre</th><th>Roll steer</th></tr>${sn.rows.map(r=>`<tr><td>${r.label}</td>${cell(r.das,0,'%')}${cell(r.drc,1,' in')}${Math.abs(r.dus)<.05?'<td>0</td>':`<td>${f(Math.abs(r.dus),1)}% ${r.dus>0?'under':'over'}</td>`}</tr>`).join('')}</table></div>`,'xp'):'')+widthsHTML(a);
  const ang=p=>{const d=sub(p.f,p.a);return Math.atan2(d[2],s*d[0])*R2D},tv=p=>{const d=sub(p.f,p.a);return Math.atan2(d[1],s*d[0])*R2D};
  const nm=lay==='radius'?{UL:'Arm to upper mount, driver',UR:'Arm to upper mount, passenger',LL:'Arm to lower mount, driver',LR:'Arm to lower mount, passenger',PH:'Panhard bar'}:{UL:lay==='three'?'Upper':lay==='wish'?'Wishbone leg, driver':'Upper, driver',UR:lay==='wish'?'Wishbone leg, passenger':'Upper, passenger',LL:'Lower, driver',LR:'Lower, passenger',PH:'Panhard bar'};
- $('lens').innerHTML=fold('ln','Link lengths',`<div class="card scroll"><table><tr><th>Link</th><th>Length</th><th>Side°</th><th>Top°</th></tr>${o.P.map(p=>`<tr><td>${nm[p.n]}</td><td>${f(p.L0,2)}</td><td>${f(ang(p),1)}</td><td>${p.n==='PH'?'—':f(tv(p),1)}</td></tr>`).join('')}${o.st?`<tr><td>Drag link</td><td>${f(o.st.L0,2)}</td><td>—</td><td>—</td></tr>`:''}</table></div>`,'xp');
+ $('lens').innerHTML=fold('ln','Link lengths',`<div class="card scroll"><table><tr><th>Link</th><th>Length</th><th>Side°</th><th>Top°</th></tr>${o.P.map(p=>`<tr><td>${nm[p.n]}</td><td>${f(p.L0,2)}</td><td>${f(p.n==='PH'?Math.asin((p.f[2]-p.a[2])/len(sub(p.f,p.a)))*R2D:ang(p),1)}</td><td>${p.n==='PH'?'—':f(tv(p),1)}</td></tr>`).join('')}${o.st?`<tr><td>Drag link</td><td>${f(o.st.L0,2)}</td><td>—</td><td>—</td></tr>`:''}</table></div>`,'xp');
  renderTruck();renderLive();
  document.querySelectorAll('#p-res .kpi details').forEach(d=>{if(openK.has(d.parentNode.querySelector('.l').textContent))d.open=true})}
 function renderTruck(){const R=cur.rear,F=cur.front;if(!(S.rear.on&&S.front.on&&R&&F&&R.rc!=null&&F.rc!=null)){$('truck').innerHTML='';return}
