@@ -1594,7 +1594,16 @@ function strength(S,o){const L=n=>o.P.find(p=>p.n===n).L0;return{u:tubeCheck(S.t
     if (mm) {
       lastField = t;
       gFocus = mm[1];
+      /* The how-to moves into the card you clicked. When it leaves a card further up, everything below would
+         slide up by its height, and the box you clicked with it. Scroll by the same amount so the box stays put. */
+      const y0 = t.getBoundingClientRect().top;
       drawGuide();
+      const dy = t.getBoundingClientRect().top - y0;
+      if (Math.abs(dy) > 0.5) {
+        let sc = t.parentElement;
+        while (sc && sc !== document.body && !(/auto|scroll/.test(getComputedStyle(sc).overflowY) && sc.scrollHeight > sc.clientHeight)) sc = sc.parentElement;
+        (sc && sc !== document.body ? sc : document.scrollingElement).scrollTop += dy;
+      }
       draw();
     }
   });
